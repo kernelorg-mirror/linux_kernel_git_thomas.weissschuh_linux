@@ -33,3 +33,8 @@ config VDSO_UNALIGNED_PACKED
 	  architecture does not have efficient unaligned accesses, as GCC may
 	  emit stack spills or out-of-line memcpy() calls instead of inlining
 	  byte shifts.
+
+config VDSO_CHECK
+	bool
+	help
+	  Selected for architectures that are supported by the 'vdsocheck' program.
