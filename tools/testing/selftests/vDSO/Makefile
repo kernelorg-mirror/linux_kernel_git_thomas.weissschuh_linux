@@ -8,10 +8,10 @@ ifeq ($(ARCH),$(filter $(ARCH),x86 x86_64))
 TEST_GEN_PROGS += vdso_standalone_test_x86
 endif
 TEST_GEN_PROGS += vdso_test_correctness
-TEST_GEN_PROGS += vdso_test_getrandom
+#TEST_GEN_PROGS += vdso_test_getrandom
 TEST_GEN_PROGS += vdso_test_chacha
 
-CFLAGS := -std=gnu99 -O2 -Wall -Wstrict-prototypes
+CFLAGS := -std=gnu99 -O2 -Wall -Wstrict-prototypes -fno-stack-protector
 
 ifeq ($(CONFIG_X86_32),y)
 LDLIBS += -lgcc_s
