@@ -108,7 +108,7 @@ vmlinux_link()
 	${ld} ${ldflags} -o ${output}					\
 		${wl}--whole-archive ${objs} ${wl}--no-whole-archive	\
 		${wl}--start-group ${libs} ${wl}--end-group		\
-		${kallsymso} ${lineinfo_o} ${btf_vmlinux_bin_o} ${arch_vmlinux_o} ${ldlibs}
+		${kallsymso} ${lineinfo_o} ${btf_vmlinux_bin_o} ${module_hashes_o} ${arch_vmlinux_o} ${ldlibs}
 }
 
 # Check if kallsymso_prev and kallsymso differ
@@ -242,8 +242,12 @@ fi
 btf_vmlinux_bin_o=
 btfids_vmlinux=
 kallsymso=
+<<<<<<< HEAD
 lineinfo_o=
 lineinfo_src=
+=======
+module_hashes_o=
+>>>>>>> d7891dca8ac2 (module: Introduce hash-based integrity checking)
 strip_debug=
 generate_map=
 
