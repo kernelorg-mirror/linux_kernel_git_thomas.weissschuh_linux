@@ -3815,6 +3815,7 @@ const struct k_clock clock_aux = {
 	.clock_get_timespec	= aux_get_timespec,
 	.clock_set		= aux_clock_set,
 	.clock_adj		= aux_clock_adj,
+	.nsleep			= common_nsleep,
 };
 
 /*
