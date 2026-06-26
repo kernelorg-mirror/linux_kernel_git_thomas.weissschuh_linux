@@ -1,0 +1,1635 @@
+From sashiko-bot@kernel.org Tue Dec  8 00:46:39 2026
+Return-Path: <sashiko-bot@kernel.org>
+Received: from galois.linutronix.de
+	by galois.linutronix.de with LMTP
+	id 2O4vNl9FF2sNZyMAeBNq0Q
+	(envelope-from <sashiko-bot@kernel.org>); Tue, 08 Dec 2026 00:46:39 +0100
+Received: from tor.source.kernel.org (tor.source.kernel.org [IPv6:2600:3c04:e001:324:0:1991:8:25])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature RSA-PSS (2048 bits))
+	(No client certificate requested)
+	by galois.linutronix.de (Postfix) with ESMTPS id 1EFF8404D8
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 00:46:39 +0100 (CET)
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=linutronix.de;
+	s=2020; t=1796687199; h=from:from:reply-to:reply-to:subject:subject:date:date:
+	 message-id:message-id:to:to:cc:cc:content-type:content-type:
+	 content-transfer-encoding:content-transfer-encoding:
+	 in-reply-to:in-reply-to:references:references:dkim-signature;
+	bh=OynjJEwcLqOs7PrfhalRSSIgcA/38N6/VOany4IYg8E=;
+	b=Ax/I4cEEaiA1PVdfM0kpPU/bYdokEEPhpQpGbXKLSA4bQMnfVMe0M21HwfIp5IIfDUdvsr
+	ePwsFAXb/WcW+n0BCPFJGDTFh+zHdJ0X/PH/m8Hiunk+VJlBR+ag8ro5wZxhDP91QB0tXi
+	95alWTYVHUAuNJtihuAjPl9nWNO1HLid57VDl/FrCfegqqe1x5Ejv0748aYsVfWe4K5WfP
+	dLEyIevyyRd0gL7+T1CJ+RxVAeRuo9S2Xc22z755ptVovUPhhbuJxxdbp9/F6f0Gw22OdD
+	/aIpGPi14C30sg8//04ovINDEdDSpqw8pAL/JQRs3iYz18GTXerdhghSoM20JQ==
+ARC-Seal: i=1; s=2020; d=linutronix.de; t=1796687199; a=rsa-sha256;
+	cv=none;
+	b=YCD9r1dpM7eSHvxFGnU5zdNmf/qNSEnMyRbEQ4zCtjpyAMIUdckkCXpfoX6eTmB38YmMNr
+	UK03K0iEmBLCFsOg2yy23xQUJwbZyGCg3wQGsjEuPnw8n0zJQ6Cf1j35UO2WPhqeg56a/D
+	DoRSPNtodwe1QB37c2v1trpEzRuA1+M51efRZ4VSQw1ngrhJ6UObX47f4cvKBl2iq0ilhw
+	I/mXJRYNwK3TRQsJH2F1GcTa10qWpkoCyWOnJmGud4NPT13xHdTBzHxfx23GMQWw/PbRXn
+	U5RBKdmk0xwRgnwOFl/ea7mlQfsq6t1wVdVihR45qqLeN0AQgmEuUGxTghIUng==
+ARC-Authentication-Results: i=1;
+	galois.linutronix.de;
+	dkim=pass header.d=kernel.org header.s=k20260515 header.b=bZGSLQfK;
+	spf=pass (galois.linutronix.de: domain of sashiko-bot@kernel.org designates 2600:3c04:e001:324:0:1991:8:25 as permitted sender) smtp.mailfrom=sashiko-bot@kernel.org;
+	dmarc=pass (policy=quarantine) header.from=kernel.org
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
+	by tor.source.kernel.org (Postfix) with ESMTP id 8A83C61247
+	for <thomas.weissschuh@linutronix.de>; Mon,  7 Dec 2026 23:46:37 +0000 (UTC)
+Received: by smtp.kernel.org (Postfix) with ESMTPSA id 320631F0093B;
+	Mon,  7 Dec 2026 23:46:37 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1796687197;
+	bh=OynjJEwcLqOs7PrfhalRSSIgcA/38N6/VOany4IYg8E=;
+	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
+	b=bZGSLQfKSPC6C2FD20HWzz7nKQ5ISEdJNE0BABkJX8dOjzShXisboagQYFtcrHnC3
+	 PBu/YjQq0dvYMEdLK/COILfgNzSlMc9lqJTmoK/fB67+UcF9Drd+T5vbjn/evL2M65
+	 MXOYvx1Lt3UorNWMMcOOyLTOFXDH0/qeVZl/bWFCN1X/Pw0J0bnEZPxCniFoZesHuW
+	 bnq5hVIRbqQ6ZeThs5c6a6Dr3QgTOpn4dNL62rRci7Xs5f8zUXAXl/6h/KgnNHjywn
+	 quHP0t5NVWXkfWpZazXoPg26qyN7jM1mXPMyXX4mSaVDDrlv8H5/Zuoz1GS2O4o1oI
+	 D9r3zMcYLgqTg==
+Message-ID: <sashiko-outbox-255411@kernel.org>
+From: sashiko-bot@kernel.org
+Subject: Re: [PATCH 30/40] hrtimer: Actually read clock when checking for
+ future timer expiration
+Reply-To: sashiko-reviews@lists.linux.dev
+To: =?utf-8?b?VGhvbWFzIFdlacOfc2NodWggKFNjaG5laWRlciBFbGVjdHJpYyk=?= <thomas.weissschuh@linutronix.de>
+Cc: linux-trace-kernel@vger.kernel.org
+In-Reply-To: <20261207-auxclock-nanosleep-v1-30-0cd360894879@linutronix.de>
+References: <20261207-auxclock-nanosleep-v1-0-0cd360894879@linutronix.de>
+ <20261207-auxclock-nanosleep-v1-30-0cd360894879@linutronix.de>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+Date: Mon, 07 Dec 2026 23:46:36 +0000
+X-Rspamd-Pre-Result: action=no action;
+	module=multimap;
+	Matched map: WHITELISTL_DOMAIN
+X-Spam-Status: No, score=-9.20
+X-Spamd-Result: default: False [-9.20 / 8.00];
+	REPLY(-4.00)[];
+	WHITELIST_SPF_DKIM(-3.00)[kernel.org:d:+,kernel.org:s:+];
+	DWL_DNSWL_LOW(-1.00)[kernel.org:dkim];
+	DMARC_POLICY_ALLOW(-0.50)[kernel.org,quarantine];
+	R_DKIM_ALLOW(-0.20)[kernel.org:s=k20260515];
+	RCVD_IN_DNSWL_MED(-0.20)[2600:3c04:e001:324:0:1991:8:25:from];
+	R_SPF_ALLOW(-0.20)[+ip6:2600:3c04:e001:324::/64:c];
+	MIME_GOOD(-0.10)[text/plain];
+	MIME_TRACE(0.00)[0:+];
+	FROM_EQ_ENVFROM(0.00)[];
+	FROM_NO_DN(0.00)[];
+	DKIM_TRACE(0.00)[kernel.org:+];
+	ARC_NA(0.00)[];
+	ASN(0.00)[asn:63949, ipnet:2600:3c04::/32, country:SG];
+	HAS_REPLYTO(0.00)[sashiko-reviews@lists.linux.dev];
+	ARC_SIGNED(0.00)[linutronix.de:s=2020:i=1];
+	REPLYTO_DN_EQ_FROM_DN(0.00)[];
+	REPLYTO_DOM_NEQ_FROM_DOM(0.00)[];
+	PREVIOUSLY_DELIVERED(0.00)[thomas.weissschuh@linutronix.de];
+	WHITELISTL_DOMAIN(0.00)[kernel.org]
+Status: RO
+Content-Length: 4152
+Lines: 101
+
+Thank you for your contribution! Sashiko AI review found 2 potential
+issues to consider:
+- [Medium] hrtimer: bypass of CLOCK_REALTIME leap-second adjustment in
+  hrtimer_check_user_timer()
+- [Medium] hrtimer: stale is_aborted vs live clock read in
+  hrtimer_check_user_timer()
+--
+
+commit eda28c1e297707abf0d334675214194f20577592
+Author: Thomas Wei=C3=9Fschuh (Schneider Electric) <thomas.weissschuh@linut=
+ronix.de>
+
+hrtimer: Actually read clock when checking for future timer expiration
+
+This commit changes hrtimer_check_user_timer() to check future expiration
+against hrtimer_cb_get_time(timer) instead of comparing the monotonic-
+converted expiry against ktime_get(), avoiding conversion inaccuracies for
+auxiliary clocks.
+
+> diff --git a/kernel/time/hrtimer.c b/kernel/time/hrtimer.c
+> index 437a8fbac2aa7..a03b03488a38d 100644
+> --- a/kernel/time/hrtimer.c
+> +++ b/kernel/time/hrtimer.c
+> @@ -1591,9 +1591,6 @@ static inline bool hrtimer_check_user_timer(struct =
+hrtimer *timer)
+>  	 */
+>  	expires =3D hrtimer_get_softexpires(timer);
+> =20
+> -	/* Convert to monotonic */
+> -	expires =3D hrtimer_expires_to_monotonic(base, expires);
+> -
+>  	/* An already aborted timer is never queued. */
+>  	if (unlikely(is_aborted))
+>  		; /* Fall through to expiration. */
+> @@ -1603,11 +1600,11 @@ static inline bool hrtimer_check_user_timer(struc=
+t hrtimer *timer)
+>  	 * the CPU base. If not, no further checks required as it's then
+>  	 * guaranteed to expire in the future.
+>  	 */
+> -	else if (expires >=3D cpu_base->expires_next)
+> +	else if (hrtimer_expires_to_monotonic(base, expires) >=3D cpu_base->exp=
+ires_next)
+>  		return true;
+> =20
+>  	/* Validate that the expiry time is in the future. */
+> -	else if (expires > ktime_get())
+> +	else if (expires > hrtimer_cb_get_time(timer))
+>  		return true;
+> =20
+>  	debug_hrtimer_deactivate(timer);
+
+[Severity: Medium]
+Can this expire CLOCK_REALTIME timers up to a second early at a positive
+leap-second edge?
+
+Previously, hrtimer_expires_to_monotonic() used base->offset, which
+ktime_get_update_offsets_now() adjusts by -1s at tk->next_leap_ktime,
+preserving 833f32d76302 ("time: Prevent early expiry of
+hrtimers[CLOCK_REALTIME] at the leap second edge").
+
+Now hrtimer_cb_get_time(timer) calls ktime_get_real(), which reads
+tk->offs_real directly without checking tk->next_leap_ktime and stays
+one second ahead until the next tick runs second_overflow().
+
+Between tk->next_leap_ktime and that tick, if cpu_base->expires_next is
+later than the leap-adjusted expiry, expires > hrtimer_cb_get_time(timer)
+is false and a future CLOCK_REALTIME timer expires immediately.
+
+[Severity: Medium]
+Does mixing cached cpu_base->disabled_bases with a live
+hrtimer_cb_get_time() read cause clock_nanosleep() on a disabled
+auxiliary clock to return 0 instead of -ENODEV?
+
+Once auxiliary clocks are wired up in this series, aux_clock_disable()
+clears clock_valid and drops tk_core_lock before clock_was_set() updates
+each CPU's disabled_bases (and in periodic low-resolution mode without
+nohz, clock_was_set() defers the update until the next tick):
+
+CPU0                           CPU1
+aux_clock_disable()
+  clock_valid =3D false
+  unlock(tk_core_lock)
+                               clock_nanosleep(CLOCK_AUX + id, ...)
+                                 hrtimer_check_user_timer()
+                                   is_aborted =3D hrtimer_base_is_disabled()
+                                     /* false: stale disabled_bases */
+                                   hrtimer_cb_get_time() -> KTIME_MAX
+                                   expires > KTIME_MAX  <-- false
+                                   hrtimer_set_aborted(timer, false)
+clock_was_set(...)
+  update_needs_ipi()
+    hrtimer_update_base()
+
+Because expires > KTIME_MAX is false while is_aborted is still false,
+the future timer is dequeued as normally expired and clock_nanosleep()
+returns 0 immediately instead of -ENODEV.  Treating a KTIME_MAX return
+from hrtimer_cb_get_time(timer) as aborted would close this window.
+
+--=20
+Sashiko AI review =C2=B7 https://sashiko.dev/#/patchset/20261207-auxclock-n=
+anosleep-v1-0-0cd360894879@linutronix.de?part=3D30
+
+From sashiko-bot@kernel.org Mon Dec  7 21:15:13 2026
+Return-Path: <sashiko-bot@kernel.org>
+Received: from galois.linutronix.de
+	by galois.linutronix.de with LMTP
+	id 6JAbAtETF2vN0iIAeBNq0Q
+	(envelope-from <sashiko-bot@kernel.org>); Mon, 07 Dec 2026 21:15:13 +0100
+Received: from sea.source.kernel.org (sea.source.kernel.org [IPv6:2600:3c0a:e001:78e:0:1991:8:25])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature RSA-PSS (2048 bits) server-digest SHA256)
+	(No client certificate requested)
+	by galois.linutronix.de (Postfix) with ESMTPS id 1B1DF401F0
+	for <thomas.weissschuh@linutronix.de>; Mon,  7 Dec 2026 21:15:09 +0100 (CET)
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
+	by sea.source.kernel.org (Postfix) with ESMTP id 214A34493E
+	for <thomas.weissschuh@linutronix.de>; Mon,  7 Dec 2026 20:15:07 +0000 (UTC)
+Received: by smtp.kernel.org (Postfix) with ESMTPSA id E97C71F00A07;
+	Mon,  7 Dec 2026 20:15:06 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1796674507;
+	bh=tIIaYr5bVi6AxoAB/FqTBaXBin5Nsvh6jb6p9efEBVo=;
+	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
+	b=mOiueGz4Tp1znE6G2C3QLUpUyPPlAVziOKqsDP0wCJG0FfIJp1vq1B48LABygtmKn
+	 r4ZF3B5btBa27dlf7cRZ2k/OvSosUoT4+NDvMUXDRmtGVqH0ycZTXb3GEqY6ErvokK
+	 GgAK/FNPMaDwsTO0NF4+SV+b/QyGFg8/vdeinL7h47UIQJOBpTLMNYf/2L0EmNih1a
+	 wZ0HcNKJ6vXrx+E9L1M2IrhuO3CDXE6SYPf1ljkaQ+d6Co+Q8B58Y8IF73IPQMwLU7
+	 c69RXgdQOZXPBvs92THKTsGNX/0GKA+dhw35j2razljlhZHCDvaKF7Zj2h4KLf+5+b
+	 L+jCEu68d8Awg==
+Message-ID: <sashiko-outbox-254986@kernel.org>
+From: sashiko-bot@kernel.org
+Subject: Re: [PATCH 14/40] timekeeping: Add facilities to convert between
+ monotonic and auxiliary clock timestamps
+Reply-To: sashiko-reviews@lists.linux.dev
+To: =?utf-8?b?VGhvbWFzIFdlacOfc2NodWggKFNjaG5laWRlciBFbGVjdHJpYyk=?= <thomas.weissschuh@linutronix.de>
+Cc: linux-trace-kernel@vger.kernel.org
+In-Reply-To: <20261207-auxclock-nanosleep-v1-14-0cd360894879@linutronix.de>
+References: <20261207-auxclock-nanosleep-v1-0-0cd360894879@linutronix.de>
+ <20261207-auxclock-nanosleep-v1-14-0cd360894879@linutronix.de>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+Date: Mon, 07 Dec 2026 20:15:06 +0000
+X-Rspamd-Pre-Result: action=no action;
+	module=multimap;
+	Matched map: WHITELISTL_DOMAIN
+X-Spam-Status: No, score=-5.70
+X-Spamd-Result: default: False [-5.70 / 8.00];
+	REPLY(-4.00)[];
+	DWL_DNSWL_LOW(-1.00)[kernel.org:dkim];
+	R_SPF_ALLOW(-0.20)[+ip6:2600:3c0a:e001:78e::/64];
+	R_DKIM_ALLOW(-0.20)[kernel.org:s=k20260515];
+	RCVD_IN_DNSWL_MED(-0.20)[2600:3c0a:e001:78e:0:1991:8:25:from];
+	MIME_GOOD(-0.10)[text/plain];
+	MIME_TRACE(0.00)[0:+];
+	FROM_EQ_ENVFROM(0.00)[];
+	FROM_NO_DN(0.00)[];
+	HAS_REPLYTO(0.00)[sashiko-reviews@lists.linux.dev];
+	REPLYTO_DOM_NEQ_FROM_DOM(0.00)[];
+	ASN(0.00)[asn:63949, ipnet:2600:3c0a::/32, country:SG];
+	DKIM_TRACE(0.00)[kernel.org:+];
+	REPLYTO_DN_EQ_FROM_DN(0.00)[];
+	PREVIOUSLY_DELIVERED(0.00)[thomas.weissschuh@linutronix.de];
+	WHITELISTL_DOMAIN(0.00)[kernel.org]
+Status: RO
+Content-Length: 3138
+Lines: 82
+
+Thank you for your contribution! Sashiko AI review found 5 potential
+issues to consider:
+- [High] timekeeping: downward rounding in ktime_aux_to_mono() causes
+  hrtimer retries
+- [Medium] timekeeping: off-by-one in tk_aux_mono_conv_mul_shr_ktime()
+  negative path
+- [Medium] timekeeping: u64 overflow in tk_aux_mono_conv_mul_shr_ns()
+  under NTP slew
+--
+
+commit 964f2234363b4b3a634bafbfd1523a2f8e2afcc1
+Author: Thomas Wei=C3=9Fschuh (Schneider Electric) <thomas.weissschuh@linut=
+ronix.de>
+
+timekeeping: Add facilities to convert between monotonic and auxiliary cloc=
+k timestamps
+
+This commit adds struct tk_aux_mono_conv and scaled-math conversion
+helpers ktime_mono_to_aux() and ktime_aux_to_mono() to convert timestamps
+between CLOCK_MONOTONIC and auxiliary clocks.
+
+> +static __always_inline
+> +u64 tk_aux_mono_conv_mul_shr_ns(u64 delta, u32 conv_mult)
+> +{
+> +	lockdep_assert(delta <=3D TK_AUX_MONO_CONV_MAX_DELTA_NS);
+> +
+> +	return (delta * conv_mult) >> TK_AUX_MONO_CONV_SHIFT;
+> +}
+
+[Severity: Medium]
+Can delta * conv_mult overflow u64 here when NTP phase slew is active?
+
+At delta =3D 180 s, the product overflows whenever other_mult / this_mult
+exceeds ~1.5271.  timekeeping_adjust() folds NTP phase slew into
+tk->tkr_mono.mult without clamping to clock->mult +- clock->maxadj, only
+emitting a printk_once() warning.
+
+Opposing ADJ_TICK (+-10%) and ADJ_OFFSET phase slew (+-12.5% at
+ADJ_TIMECONST =3D 0) reach a ratio of ~1.58, and under CONFIG_NTP_PPS a
+PPS phase slew alone reaches +-50% (ratio 2.0 with default ADJ_TICK).
+
+When ktime_aux_to_mono() clamps a far-future auxiliary timer to 180 s,
+the wrapped product yields a monotonic timestamp near mono_base,
+programming the clockevent far too early and breaking timer ordering.
+
+> +ktime_t ktime_aux_to_mono(const struct tk_aux_mono_conv *c, ktime_t aux)
+> +{
+> +	ktime_t aux_delta, mono_delta;
+> +
+> +	aux_delta =3D ktime_sub(aux, c->aux_base);
+
+[ ... ]
+
+> +	aux_delta =3D clamp(aux_delta, -TK_AUX_MONO_CONV_MAX_DELTA_NS, TK_AUX_M=
+ONO_CONV_MAX_DELTA_NS);
+> +
+> +	mono_delta =3D tk_aux_mono_conv_mul_shr_ktime(aux_delta, c->aux_to_mono=
+_conv_mult);
+> +
+> +	return ktime_add(c->mono_base, mono_delta);
+> +}
+
+[Severity: High]
+Does downward rounding in both tk_aux_calc_conv_mult() and
+ktime_aux_to_mono() create a dead-zone that triggers hrtimer_interrupt()
+retries and false hang detection?
+
+Both multipliers are truncated by div_u64() and both conversions round
+down on the right-shift.  Whenever mono_mult !=3D aux_mult and the division
+is inexact, ktime_mono_to_aux(c, ktime_aux_to_mono(c, T_aux)) < T_aux for
+future expirations.
+
+For example, at 1 ppm (mono_mult =3D 1000000, aux_mult =3D 1000001) and
+T_aux =3D 100 s, this opens a ~1.5 us window where hrtimer_update_next_even=
+t()
+sees expires_next < now while __hrtimer_run_queues() still sees
+basenow < softexpires.  hrtimer_interrupt() then retries and sets
+cpu_base->hang_detected, causing hang-backoff delays in hrtimer_rearm().
+
+Rounding aux_to_mono_conv_mult and the shift in ktime_aux_to_mono()
+upward would keep ktime_mono_to_aux(c, ktime_aux_to_mono(c, T_aux)) >=3D
+T_aux for in-range future expirations.
+
+From sashiko-bot@kernel.org Tue Dec  8 00:20:06 2026
+Return-Path: <sashiko-bot@kernel.org>
+Received: from galois.linutronix.de
+	by galois.linutronix.de with LMTP
+	id mHLSEyY/F2u6VCMAeBNq0Q
+	(envelope-from <sashiko-bot@kernel.org>); Tue, 08 Dec 2026 00:20:06 +0100
+Received: from sea.source.kernel.org (sea.source.kernel.org [172.234.252.31])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature RSA-PSS (2048 bits))
+	(No client certificate requested)
+	by galois.linutronix.de (Postfix) with ESMTPS id 2BB0940096
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 00:20:03 +0100 (CET)
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=linutronix.de;
+	s=2020; t=1796685603; h=from:from:reply-to:reply-to:subject:subject:date:date:
+	 message-id:message-id:to:to:cc:cc:content-type:content-type:
+	 content-transfer-encoding:content-transfer-encoding:
+	 in-reply-to:in-reply-to:references:references:dkim-signature;
+	bh=SHXtB6RqOvQPH0KMS3soZuOR6341YAuZcxfoqBcc0TE=;
+	b=mYPWwnL3yqFAZgxCVSYy31xPTv3u/2V59wtusnJEhK674s3fjEMD2uUNNyLybhFlR9wCFk
+	7n4TWBBwRu+MZjoc9QT/X6tB+mWRPCZdFcPaOBMYI6qS1pubDpu6fiQMACqcQOfw+BTCFm
+	19OIWs2vxTCZ2QmqkiBMGUCr0hiW/MANfC+WapcMfUulcNFV96qcrixMn8j4DVudqdR9uV
+	1cpGz2RhYWOsXP1pZW3O9xOFAM9eyIiUAAEwIq+7VwL8yjcS89lnEpJkitqLnIMaGktcTv
+	vU9AcI6EkWdbynpIvFBNifTClT+1ljhHsbPqhxi9g7a7LVZMehvxSpTbT5s1xw==
+ARC-Seal: i=1; s=2020; d=linutronix.de; t=1796685603; a=rsa-sha256;
+	cv=none;
+	b=dnAspt/X8chLhjBVvI5WSDaXGOpqCJyAE4CVYyNIhJPidF/YaBCuyXTNaELcHEJnQbOd+i
+	IfvGIPBQi10OmpbTSPILzOGinqjzVBBJIe7YvWMyvl91VnRE3oMFljOTUJwmtdbwBywdHR
+	XT80h/jUblEAJ/ceppYVKq4zXptVbzcY99yDr9x2VTN8PrUvcZYjCL+82vX/31Qc9nXurT
+	GKGsF14977QhFufi/jNXWNxH7aYTDdUxPqNmz7Zy7stDTreQKk7mz3N+7msjN91+w/I4X4
+	71s6UhfIN1udSEyxJkhGFQhG1DByAEmawmJau5iBjPm5Mv6GLfg4QZDSsQ3Q9w==
+ARC-Authentication-Results: i=1;
+	galois.linutronix.de;
+	dkim=pass header.d=kernel.org header.s=k20260515 header.b=FfagXhsZ;
+	spf=pass (galois.linutronix.de: domain of sashiko-bot@kernel.org designates 172.234.252.31 as permitted sender) smtp.mailfrom=sashiko-bot@kernel.org;
+	dmarc=pass (policy=quarantine) header.from=kernel.org
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
+	by sea.source.kernel.org (Postfix) with ESMTP id 54C494492C
+	for <thomas.weissschuh@linutronix.de>; Mon,  7 Dec 2026 23:20:01 +0000 (UTC)
+Received: by smtp.kernel.org (Postfix) with ESMTPSA id 24A671F00A07;
+	Mon,  7 Dec 2026 23:20:01 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1796685601;
+	bh=SHXtB6RqOvQPH0KMS3soZuOR6341YAuZcxfoqBcc0TE=;
+	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
+	b=FfagXhsZapLar/qTPZ1CoCAV9AKRk0mn48D+aiFmlpIsUED5r2ZsL+/sX5a6NVcp+
+	 ad0iWVKpIXWzDLW0UxqTv+5L+sT/fA3Gk1NF7OxYZJRWpI4kjQqpTa94Gf82uxPll1
+	 5TXbi0XLbf5fk14eZAx57/4+4FI2UZRqHCoIl/KvyhMlhjQI9jlTETKZm8YsRfIAS5
+	 nMlB9stLeHA3gghR3LGZrcNmEhqRhs9v7hav4NUdLPOjoDfaZ06nAHcqG0o7U1HD5W
+	 uqtqo/VrCCMOJm5W6GrlFibNB3ST60B031YJI0IpXjfMOE6hVRDvd0A/7mMI5iIq33
+	 xJoWsz/CWGPDQ==
+Message-ID: <sashiko-outbox-255373@kernel.org>
+From: sashiko-bot@kernel.org
+Subject: Re: [PATCH 27/40] hrtimer: Add timer abortion
+Reply-To: sashiko-reviews@lists.linux.dev
+To: =?utf-8?b?VGhvbWFzIFdlacOfc2NodWggKFNjaG5laWRlciBFbGVjdHJpYyk=?= <thomas.weissschuh@linutronix.de>
+Cc: linux-trace-kernel@vger.kernel.org
+In-Reply-To: <20261207-auxclock-nanosleep-v1-27-0cd360894879@linutronix.de>
+References: <20261207-auxclock-nanosleep-v1-0-0cd360894879@linutronix.de>
+ <20261207-auxclock-nanosleep-v1-27-0cd360894879@linutronix.de>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+Date: Mon, 07 Dec 2026 23:20:00 +0000
+X-Rspamd-Pre-Result: action=no action;
+	module=multimap;
+	Matched map: WHITELISTL_DOMAIN
+X-Spam-Status: No, score=-9.10
+X-Spamd-Result: default: False [-9.10 / 8.00];
+	REPLY(-4.00)[];
+	WHITELIST_SPF_DKIM(-3.00)[kernel.org:d:+,kernel.org:s:+];
+	DWL_DNSWL_LOW(-1.00)[kernel.org:dkim];
+	DMARC_POLICY_ALLOW(-0.50)[kernel.org,quarantine];
+	R_SPF_ALLOW(-0.20)[+ip4:172.234.252.31:c];
+	R_DKIM_ALLOW(-0.20)[kernel.org:s=k20260515];
+	RCVD_IN_DNSWL_LOW(-0.10)[172.234.252.31:from];
+	MIME_GOOD(-0.10)[text/plain];
+	FROM_EQ_ENVFROM(0.00)[];
+	HAS_REPLYTO(0.00)[sashiko-reviews@lists.linux.dev];
+	MIME_TRACE(0.00)[0:+];
+	ASN(0.00)[asn:63949, ipnet:172.234.224.0/19, country:SG];
+	PREVIOUSLY_DELIVERED(0.00)[thomas.weissschuh@linutronix.de];
+	FROM_NO_DN(0.00)[];
+	DKIM_TRACE(0.00)[kernel.org:+];
+	REPLYTO_DOM_NEQ_FROM_DOM(0.00)[];
+	REPLYTO_DN_EQ_FROM_DN(0.00)[];
+	WHITELISTL_DOMAIN(0.00)[kernel.org];
+	ARC_SIGNED(0.00)[linutronix.de:s=2020:i=1];
+	ARC_NA(0.00)[]
+Status: RO
+Content-Length: 5138
+Lines: 131
+
+Thank you for your contribution! Sashiko AI review found 6 potential
+issues to consider:
+- [High] hrtimer: hrtimer_reprogram() and hrtimer_suitable_target() miss
+  disabled base
+- [Medium] hrtimer: hrtimer_bases_next_event_without() ignores active
+  mask for disabled
+- [Medium] hrtimer: stale is_aborted flag not cleared when re-queuing
+  reused timers
+- [Medium] hrtimer: disabled_bases placement spills softirq_next_timer
+  to next cacheline
+- [Medium] hrtimer: hrtimer_run_base() fails to re-check disabled state
+  after lock drop
+- [Medium] hrtimer: stale disabled_bases after CPU hotplug bring-up
+--
+
+commit 9068b5aaa9aa2edd461d3fe544123bfe687849c2
+Author: Thomas Wei=C3=9Fschuh (Schneider Electric) <thomas.weissschuh@linut=
+ronix.de>
+
+hrtimer: Add timer abortion
+
+This commit adds core hrtimer infrastructure to mark clock bases as
+disabled and abort their timers, exposing hrtimer_is_aborted() so
+callbacks and callers can detect disablement.
+
+> diff --git a/kernel/time/hrtimer.c b/kernel/time/hrtimer.c
+> index 09530eaa9c88e..a0ae798acdee9 100644
+> --- a/kernel/time/hrtimer.c
+> +++ b/kernel/time/hrtimer.c
+
+[ ... ]
+
+> @@ -594,8 +603,16 @@ static void hrtimer_bases_first(struct hrtimer_cpu_b=
+ase *cpu_base,unsigned int a
+>  				ktime_t *expires_next, struct hrtimer **next_timer)
+>  {
+>  	struct hrtimer_clock_base *base;
+> +	unsigned int active_disabled;
+>  	ktime_t expires;
+> =20
+> +	active_disabled =3D active & hrtimer_cpubase_disabled_bases(cpu_base);
+> +	for_each_active_base(base, cpu_base, active_disabled) {
+> +		*expires_next =3D 0;
+> +		*next_timer =3D clock_base_next_timer(base);
+> +		return;
+> +	}
+> +
+>  	for_each_active_base(base, cpu_base, active) {
+>  		expires =3D hrtimer_expires_to_monotonic(base, base->expires_next);
+>  		if (expires < *expires_next) {
+
+[Severity: High]
+Do hrtimer_reprogram() and hrtimer_suitable_target() handle disabled
+bases properly?
+
+hrtimer_bases_first() returns expires_next = 0 for a disabled base
+without scanning enabled bases, but hrtimer_update_softirq_timer()
+discards the returned 0 and calls hrtimer_reprogram() on
+cpu_base->softirq_next_timer.  Because hrtimer_reprogram() computes
+hrtimer_expires_to_monotonic(base, expires) without checking
+hrtimer_base_is_disabled(base), it writes a future timestamp into
+softirq_expires_next and skips reprogramming, which can strand the
+aborted timer and delay earlier enabled soft timers that
+hrtimer_bases_first() skipped.  hrtimer_start_range_ns() on a disabled
+base hits the same issue in hrtimer_reprogram().
+
+Separately, hrtimer_suitable_target() checks expires >=
+new_base->cpu_base->expires_next without checking
+hrtimer_base_is_disabled(new_base), so a non-pinned timer started on a
+disabled base can migrate to a remote CPU where hrtimer_reprogram()
+returns early on base->cpu_base != cpu_base, stranding it without
+reprogramming or an IPI.
+
+[ ... ]
+
+> @@ -2104,7 +2143,8 @@ static void __run_hrtimer(struct hrtimer_cpu_base *=
+cpu_base, struct hrtimer_cloc
+>  }
+> =20
+>  static void hrtimer_run_base(struct hrtimer_cpu_base *cpu_base, struct h=
+rtimer_clock_base *base,
+> -			     ktime_t basenow, unsigned long flags, unsigned int active_mask)
+> +			     ktime_t basenow, unsigned long flags, unsigned int active_mask,
+> +			     bool is_aborted)
+>  {
+>  	struct hrtimer *timer;
+> =20
+> @@ -2124,7 +2164,7 @@ static void hrtimer_run_base(struct hrtimer_cpu_bas=
+e *cpu_base, struct hrtimer_c
+>  		if (basenow < hrtimer_get_softexpires(timer))
+>  			break;
+> =20
+> -		__run_hrtimer(cpu_base, base, timer, basenow, flags);
+> +		__run_hrtimer(cpu_base, base, timer, basenow, flags, is_aborted);
+>  		if (active_mask =3D=3D HRTIMER_ACTIVE_SOFT)
+>  			hrtimer_sync_wait_running(cpu_base, flags);
+>  	}
+
+[Severity: Medium]
+Can hrtimer_run_base() spuriously abort a newly queued timer if the clock
+base is re-enabled while cpu_base->lock is dropped?
+
+__run_hrtimer() drops cpu_base->lock across fn(timer) (and
+hrtimer_sync_wait_running() can drop it in softirq mode), while
+hrtimer_run_base() keeps reusing the original basenow and is_aborted
+values across loop iterations:
+
+CPU0                              CPU1
+hrtimer_run_base(..., true)
+  __run_hrtimer(..., T1, true)
+    unlock(&cpu_base->lock)
+    fn(T1)
+                                  clock_was_set()
+                                    lock(&cpu_base->lock)
+                                    hrtimer_update_base()
+                                    /* clears disabled_bases bit */
+                                    unlock(&cpu_base->lock)
+                                  /* T2 queued on re-enabled base */
+    lock(&cpu_base->lock)
+  clock_base_next_timer() -> T2
+  __run_hrtimer(..., T2, true)    <-- spuriously aborts T2
+
+If a disabled base is re-enabled and a future timer T2 is enqueued during
+that window, the next iteration sees the stale KTIME_MAX basenow and
+is_aborted =3D true and aborts T2 even though its clock is enabled.
+Re-checking hrtimer_base_is_disabled(base) on each iteration would close
+this race.
+
+--=20
+Sashiko AI review =C2=B7 https://sashiko.dev/#/patchset/20261207-auxclock-n=
+anosleep-v1-0-0cd360894879@linutronix.de?part=3D27
+
+From sashiko-bot@kernel.org Tue Dec  8 01:11:48 2026
+Return-Path: <sashiko-bot@kernel.org>
+Received: from galois.linutronix.de
+	by galois.linutronix.de with LMTP
+	id eMZYDkRLF2uvdyMAeBNq0Q
+	(envelope-from <sashiko-bot@kernel.org>); Tue, 08 Dec 2026 01:11:48 +0100
+Received: from sea.source.kernel.org (sea.source.kernel.org [172.234.252.31])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature RSA-PSS (2048 bits))
+	(No client certificate requested)
+	by galois.linutronix.de (Postfix) with ESMTPS id EA29F40096
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 01:11:46 +0100 (CET)
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
+	by sea.source.kernel.org (Postfix) with ESMTP id 3638340BC6
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 00:11:45 +0000 (UTC)
+Received: by smtp.kernel.org (Postfix) with ESMTPSA id EF9981F00936;
+	Tue,  8 Dec 2026 00:11:44 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1796688705;
+	bh=47NuYLHd6lCbjlIInzRz3AVzUwgvSrpNEaqd7kiWEO0=;
+	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
+	b=OrUFw0UiwMFsskUfn4B5S05VJSaCs7ywPGKw6yU00MnRaYeJZUNxV9wOliSEZVkTE
+	 HB75zAjzSKFcGQJmYSxKfjlF+r1eMNnxLN1ZTwPj9YnwHMK0G87CE/KQSAsqMSHzPF
+	 fpaWpNyB9Iw+tyeYYvA6Nchknzyeo4o2h4KAvJQ5XpbUXhDgoCHlwndHyhn0JiOP5f
+	 nkl6sxXnHqmVyX6p6ghjz/WdK0hJystre/mRzQWrLDhylQhr0MUmTPkd/RefMgw/wR
+	 Fyibwwk32OPvDa/l8jjYSlXrGKqmceJTSIZRFV9x3N1d3MP+W2cIEaBSZpb/E8j7OT
+	 h3oVew3AkscwA==
+Message-ID: <sashiko-outbox-255438@kernel.org>
+From: sashiko-bot@kernel.org
+Subject: Re: [PATCH 31/40] hrtimer: Add support for auxiliary clocks
+Reply-To: sashiko-reviews@lists.linux.dev
+To: =?utf-8?b?VGhvbWFzIFdlacOfc2NodWggKFNjaG5laWRlciBFbGVjdHJpYyk=?= <thomas.weissschuh@linutronix.de>
+Cc: linux-trace-kernel@vger.kernel.org
+In-Reply-To: <20261207-auxclock-nanosleep-v1-31-0cd360894879@linutronix.de>
+References: <20261207-auxclock-nanosleep-v1-0-0cd360894879@linutronix.de>
+ <20261207-auxclock-nanosleep-v1-31-0cd360894879@linutronix.de>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+Date: Tue, 08 Dec 2026 00:11:44 +0000
+X-Rspamd-Pre-Result: action=no action;
+	module=multimap;
+	Matched map: WHITELISTL_DOMAIN
+X-Spam-Status: No, score=-4.60
+X-Spamd-Result: default: False [-4.60 / 8.00];
+	REPLY(-4.00)[];
+	R_SPF_ALLOW(-0.20)[+ip4:172.234.252.31];
+	R_DKIM_ALLOW(-0.20)[kernel.org:s=k20260515];
+	RCVD_IN_DNSWL_LOW(-0.10)[172.234.252.31:from];
+	MIME_GOOD(-0.10)[text/plain];
+	MIME_TRACE(0.00)[0:+];
+	FROM_EQ_ENVFROM(0.00)[];
+	ASN(0.00)[asn:63949, ipnet:172.234.224.0/19, country:SG];
+	FROM_NO_DN(0.00)[];
+	REPLYTO_DOM_NEQ_FROM_DOM(0.00)[];
+	WHITELISTL_DOMAIN(0.00)[kernel.org];
+	DKIM_TRACE(0.00)[kernel.org:+];
+	REPLYTO_DN_EQ_FROM_DN(0.00)[];
+	PREVIOUSLY_DELIVERED(0.00)[thomas.weissschuh@linutronix.de];
+	HAS_REPLYTO(0.00)[sashiko-reviews@lists.linux.dev]
+Status: RO
+Content-Length: 12173
+Lines: 308
+
+Thank you for your contribution! Sashiko AI review found 10 potential
+issues to consider:
+- [High] hrtimer: hrtimer_suitable_target() and hrtimer_reprogram() miss
+  disabled check
+- [Medium] hrtimer: active_mask mutation in __hrtimer_run_queues() skips
+  RT waiter sync
+- [Medium] hrtimer: disabled_bases zero-initialized and stale across CPU
+  bring-up
+- [Medium] hrtimer: __hrtimer_cb_get_time() KTIME_MAX breaks abort and
+  relative timers
+- [Medium] hrtimer: hrtimer_run_base() aborts timers after concurrent
+  aux clock re-enable
+- [Medium] timekeeping: aux updates bump tk_offsets.clock_was_set_seq
+  outside tk_core.seq
+- [Medium] hrtimer: __hrtimer_run_queues() can pass >180s delta to
+  ktime_mono_to_aux()
+- [Medium] hrtimer: disabled aux clock in hrtimer_reprogram() triggers
+  WARN and stalls
+- [Medium] hrtimer: hrtimer_suitable_target() converts expiry on
+  disabled aux clock
+- [Low] scripts/gdb: timerlist print_base() dereferences offset for aux
+  clocks
+--
+
+commit f5d2ecb116cfb0876b6af475db590e6bfe4f0884
+Author: Thomas Wei=C3=9Fschuh (Schneider Electric) <thomas.weissschuh@linut=
+ronix.de>
+
+hrtimer: Add support for auxiliary clocks
+
+This commit extends the hrtimer subsystem to support auxiliary clocks
+(CLOCK_AUX) when CONFIG_POSIX_AUX_CLOCKS is enabled, adding per-CPU
+hard and soft auxiliary clock bases, monotonic conversion via
+aux_mono_conv, and aborting timers when an auxiliary clock is disabled.
+
+> diff --git a/kernel/time/hrtimer.c b/kernel/time/hrtimer.c
+> index a03b03488a38d..60b7c5d5d0a08 100644
+> --- a/kernel/time/hrtimer.c
+> +++ b/kernel/time/hrtimer.c
+[ ... ]
+> @@ -134,9 +170,20 @@ bool hrtimer_clock_base_has_active_disabled(const st=
+ruct hrtimer_cpu_base *base)
+>  	return hrtimer_cpubase_disabled_bases(base) & base->active_bases;
+>  }
+> =20
+> +static __always_inline bool hrtimer_base_is_aux_clock(const struct hrtim=
+er_clock_base *base)
+> +{
+> +	return clockid_is_aux_clock(base->clockid);
+> +}
+> +
+>  static ktime_t hrtimer_expires_to_monotonic(const struct hrtimer_clock_b=
+ase *base, ktime_t t)
+>  {
+> -	return ktime_sub(t, *base->offset);
+> +	if (likely(!hrtimer_base_is_aux_clock(base)))
+> +		return ktime_sub(t, *base->offset);
+> +
+> +	/* Disabled auxiliary clocks should have been handled by the caller. */
+> +	WARN_ON_ONCE(hrtimer_base_is_disabled(base));
+> +
+> +	return ktime_aux_to_mono(base->aux_mono_conv, t);
+>  }
+
+[Severity: High]
+Do hrtimer_suitable_target() and hrtimer_reprogram() violate this
+contract by calling hrtimer_expires_to_monotonic() without checking
+hrtimer_base_is_disabled()?
+
+Both callers invoke hrtimer_expires_to_monotonic() directly on a
+potentially disabled auxiliary clock base.  When a disabled clock still
+has stale conversion parameters in aux_mono_conv (which are not cleared
+on disable), this fires WARN_ON_ONCE() and converts the expiry to a
+stale future monotonic time instead of treating it as 0.  In
+hrtimer_suitable_target(), that can migrate a disabled-clock timer to a
+remote CPU; in hrtimer_reprogram() (for example via
+hrtimer_update_softirq_timer() or hrtimer_start_range_ns()), it can skip
+reprogramming the clockevent device and leave the timer stranded instead
+of immediately aborted.
+
+[Severity: Medium]
+Can an unprivileged task on a nohz_full CPU deterministically hit this
+WARN_ON_ONCE() through hrtimer_suitable_target()?
+
+Once commit "timekeeping: auxclock: Implement clock_nanosleep()" wires
+up CLOCK_AUX, calling clock_nanosleep() on a disabled auxiliary clock
+from a nohz_full CPU goes through __hrtimer_start_range_ns() ->
+switch_hrtimer_base() -> hrtimer_suitable_target() on a remote
+housekeeping CPU before hrtimer_check_user_timer() runs, immediately
+triggering WARN_ON_ONCE(hrtimer_base_is_disabled(base)).
+
+[ ... ]
+
+> @@ -697,11 +744,29 @@ static ktime_t hrtimer_update_next_event(struct hrt=
+imer_cpu_base *cpu_base)
+>  	return expires_next;
+>  }
+> =20
+> +static inline void hrtimer_update_disabled_bases(struct hrtimer_cpu_base=
+ *base)
+> +{
+> +#ifdef CONFIG_POSIX_AUX_CLOCKS
+> +	unsigned int enabled_bases;
+> +
+> +	enabled_bases =3D base->tk_offsets.conv_aux_valid[0];
+> +	enabled_bases =3D enabled_bases << HRTIMER_BASE_AUX0 |
+> +			enabled_bases << HRTIMER_BASE_AUX0_SOFT;
+> +
+> +	base->disabled_bases =3D ~enabled_bases & HRTIMER_ACTIVE_AUX;
+> +#endif
+> +}
+
+[Severity: Medium]
+Does disabled_bases start out inverted on boot and remain stale across
+CPU hotplug bring-up?
+
+hrtimer_bases leaves disabled_bases zero-initialized (marking all
+auxiliary clocks enabled while conv_aux is zeroed), and neither
+hrtimers_prepare_cpu() nor hrtimers_cpu_starting() initializes
+disabled_bases or refreshes tk_offsets before setting cpu_base->online.
+Because clock_was_set() only updates online CPUs, any auxiliary clock
+enabled or disabled while a CPU is offline leaves that CPU's
+disabled_bases stale until its first hrtimer_update_base(), either
+spuriously aborting valid timers or treating disabled clocks as enabled.
+
+> @@ -1925,6 +1995,20 @@ static ktime_t __hrtimer_cb_get_time(clockid_t clo=
+ck_id)
+>  		return ktime_get_boottime();
+>  	case CLOCK_TAI:
+>  		return ktime_get_clocktai();
+> +	case CLOCK_AUX ... CLOCK_AUX_LAST:
+> +		if (!IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS))
+> +			break;
+> +
+> +		ktime_t kt;
+> +
+> +		if (ktime_get_aux(clock_id, &kt))
+> +			return kt;
+> +
+> +		/*
+> +		 * Timers for disabled clocks expire instantly.
+> +		 * Make sure that their expiration is in the past.
+> +		 */
+> +		return KTIME_MAX;
+>  	}
+
+[Severity: Medium]
+Does returning KTIME_MAX here break both abort reporting and relative
+timers on disabled auxiliary clocks?
+
+First, in hrtimer_check_user_timer(), is_aborted is read from the cached
+cpu_base->disabled_bases while hrtimer_cb_get_time() reads the live
+timekeeper.  When disabled_bases is stale (for example in periodic
+low-res mode or during the window between aux_clock_disable() and
+clock_was_set()), is_aborted is false, expires > KTIME_MAX fails, and
+the timer is deactivated with is_aborted =3D false so clock_nanosleep()
+returns 0 instead of -ENODEV.
+
+Second, for HRTIMER_MODE_REL timers in __hrtimer_start_range_ns(),
+ktime_add_safe(tim, __hrtimer_cb_get_time(base->clockid)) saturates the
+expiry to KTIME_MAX (far future) instead of expiring or aborting
+immediately.
+
+[ ... ]
+
+> @@ -2171,12 +2255,33 @@ static void hrtimer_run_base(struct hrtimer_cpu_b=
+ase *cpu_base, struct hrtimer_c
+>  static void __hrtimer_run_queues(struct hrtimer_cpu_base *cpu_base, ktim=
+e_t now,
+>  				 unsigned long flags, unsigned int active_mask)
+>  {
+> -	unsigned int active =3D cpu_base->active_bases & active_mask;
+>  	struct hrtimer_clock_base *base;
+> +	unsigned int active;
+> =20
+> +	active =3D cpu_base->active_bases & active_mask & HRTIMER_ACTIVE_SYSTEM;
+>  	for_each_active_base(base, cpu_base, active)
+>  		hrtimer_run_base(cpu_base, base, ktime_add(now, *base->offset), flags,=
+ active_mask,
+>  				 /* is_aborted=3D */ false);
+> +
+> +	if (!IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS))
+> +		return;
+> +
+> +	active_mask &=3D HRTIMER_ACTIVE_AUX;
+> +
+> +	active =3D cpu_base->active_bases & ~hrtimer_cpubase_disabled_bases(cpu=
+_base) & active_mask;
+> +	for_each_active_base(base, cpu_base, active) {
+> +		ktime_t basenow =3D ktime_mono_to_aux(base->aux_mono_conv, now);
+> +
+> +		hrtimer_run_base(cpu_base, base, basenow, flags, active_mask,
+> +				 /* is_aborted=3D */ false);
+> +	}
+
+[Severity: Medium]
+Does mutating active_mask in place break hrtimer_sync_wait_running() on
+CONFIG_PREEMPT_RT?
+
+Masking active_mask with HRTIMER_ACTIVE_AUX strips the system softirq
+bits, so the active_mask =3D=3D HRTIMER_ACTIVE_SOFT check in
+hrtimer_run_base() is always false for auxiliary softirq bases.  On
+PREEMPT_RT, cpu_base->softirq_expiry_lock stays held across all
+remaining expired or aborted auxiliary timers, causing unbounded
+hrtimer_cancel() latency spikes.  Keeping active_mask unmodified and
+using a separate local variable for active_mask & HRTIMER_ACTIVE_AUX
+would avoid this.
+
+[Severity: Medium]
+Can ktime_mono_to_aux() be called here with a mono_delta larger than
+TK_AUX_MONO_CONV_MAX_DELTA_NS (180s)?
+
+timekeeping_max_deferment() does not cap NOHZ idle deferment when
+auxiliary clocks are active, and ktime_aux_to_mono() clamps far-future
+expiries at +180s before multiplying by aux_to_mono_conv_mult.  When two
+NOHZ idle CPUs arm far-future CLOCK_AUX timers, both wake at the same
+clamped deadline:
+
+CPU0                              CPU1
+tick_do_update_jiffies64()
+  smp_store_release(
+    &tick_next_period, nextp)
+  raw_spin_unlock(&jiffies_lock)
+                                  tick_do_update_jiffies64()
+                                    now < tick_next_period -> return
+                                  hrtimer_interrupt()
+                                    hrtimer_update_base() // stale conv
+                                    __hrtimer_run_queues()
+                                      ktime_mono_to_aux(..., now)
+                                        <-- mono_delta > 180s
+  update_wall_time()
+    tk_aux_update_core_mono_conv()
+
+A similar issue occurs on a non-idle CPU after a long stall or VM pause:
+the HRTIMER_ACTIVE_SYSTEM pass runs update_wall_time(), but
+__hrtimer_run_queues() does not refresh cpu_base->tk_offsets before the
+HRTIMER_ACTIVE_AUX pass.  Exceeding 180s fires lockdep_assert() in
+ktime_mono_to_aux() and tk_aux_mono_conv_mul_shr_ns(), and above ~220s
+to ~275s overflows (delta * conv_mult) >> TK_AUX_MONO_CONV_SHIFT,
+yielding a wrapped basenow.
+
+> +
+> +	active =3D cpu_base->active_bases & hrtimer_cpubase_disabled_bases(cpu_=
+base) & active_mask;
+> +	for_each_active_base(base, cpu_base, active) {
+> +		/* Force all timers to expire */
+> +		hrtimer_run_base(cpu_base, base, KTIME_MAX, flags, active_mask,
+> +				 /* is_aborted=3D */ true);
+> +	}
+
+[Severity: Medium]
+Can hrtimer_run_base() falsely abort a newly enqueued timer if the
+auxiliary clock is re-enabled while cpu_base->lock is dropped during an
+abort callback?
+
+CPU0                              CPU1
+__hrtimer_run_queues()
+  hrtimer_run_base(..., KTIME_MAX,
+                   is_aborted=3Dtrue)
+    __run_hrtimer(T1)
+      unlock(&cpu_base->lock)
+                                  aux_clock_enable()
+                                    clock_was_set()
+                                      hrtimer_update_base(CPU0)
+                                        // clears disabled_bases bit
+                                  enqueue future timer T2 on CPU0
+      lock(&cpu_base->lock)
+    next loop iteration:
+    __run_hrtimer(T2, KTIME_MAX,
+                  is_aborted=3Dtrue)  <-- aborts valid future timer
+
+Because hrtimer_run_base() does not re-check hrtimer_base_is_disabled()
+after reacquiring cpu_base->lock, T2 is immediately aborted and a
+clock_nanosleep() caller on an enabled clock receives -ENODEV.
+
+[Severity: Medium]
+Can disabling a second auxiliary clock while cpu_base->lock is dropped
+in hrtimer_run_softirq() stall its soft timers and hit WARN_ON_ONCE()?
+
+CPU0                              CPU1
+hrtimer_run_softirq()
+  __hrtimer_run_queues()
+    active =3D ... // AUX0_SOFT only
+    __run_hrtimer(T1 on AUX0_SOFT)
+      unlock_irqrestore(&lock)
+                                  aux_clock_disable(AUX1)
+                                    clock_was_set()
+                                      hrtimer_update_base(CPU0)
+                                        // sets AUX1_SOFT disabled
+                                      IPI -> retrigger_next_event()
+                                        // skips SOFT: softirq_activated
+      lock_irq(&lock)
+  softirq_activated =3D false
+  hrtimer_update_softirq_timer()
+    __hrtimer_get_next_event()
+      // returns 0, softirq_next_timer =3D T2 on AUX1_SOFT
+    hrtimer_reprogram(T2)
+      hrtimer_expires_to_monotonic()  <-- WARN_ON_ONCE, stale expiry
+
+Because active was snapshotted before the loop and
+hrtimer_update_softirq_timer() discards the 0 expiry before calling
+hrtimer_reprogram(), T2 is converted with stale conv_aux parameters and
+can remain blocked for up to 180 seconds instead of aborting
+immediately.
+
+--=20
+Sashiko AI review =C2=B7 https://sashiko.dev/#/patchset/20261207-auxclock-n=
+anosleep-v1-0-0cd360894879@linutronix.de?part=3D31
+
+From sashiko-bot@kernel.org Tue Dec  8 01:41:04 2026
+Return-Path: <sashiko-bot@kernel.org>
+Received: from galois.linutronix.de
+	by galois.linutronix.de with LMTP
+	id SO5wFyBSF2tbiyMAeBNq0Q
+	(envelope-from <sashiko-bot@kernel.org>); Tue, 08 Dec 2026 01:41:04 +0100
+Received: from tor.source.kernel.org (tor.source.kernel.org [172.105.4.254])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature RSA-PSS (2048 bits) server-digest SHA256)
+	(No client certificate requested)
+	by galois.linutronix.de (Postfix) with ESMTPS id 81DAF400EC
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 01:41:03 +0100 (CET)
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
+	by tor.source.kernel.org (Postfix) with ESMTP id EDBC462505
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 00:41:01 +0000 (UTC)
+Received: by smtp.kernel.org (Postfix) with ESMTPSA id 948861F00936;
+	Tue,  8 Dec 2026 00:41:01 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1796690461;
+	bh=cOSixLhxUBPcAi/fflqvJXez8bfHNaKn56xc8rJM3YM=;
+	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
+	b=QJa+9qzr+N1jy6hGT4NpWm/AdiJzIdybqdldl1acUFpssufyJV6dHotmQzSj5z5XR
+	 xKiYlWZQ5Btmvtirj5HzS4oUjhSNbDHrWPjfBAAIrruR6H/BGhBmnSihzWtJFBMKGy
+	 m5uFkZMQDIDcwtfxOpXIVX7ft19Z/0x11QlKPhp0kxVBm58rltTftx15o/+pHPDYpI
+	 gIwzlZfewgILAtAlVrmbCN4VzjHYB1EEGssVHHYR3MS8rJQKIeZRwvuXqziUYrzQaX
+	 jh5wkTmAkFlCfqj9odxwcbWQAipvfMn+44dU34vvPUcoc7pEO8Gz3MHUdDEgCy22wb
+	 IdZPZbb187cLw==
+Message-ID: <sashiko-outbox-255477@kernel.org>
+From: sashiko-bot@kernel.org
+Subject: Re: [PATCH 33/40] timekeeping: Notify hrtimers about changes
+ affecting auxiliary clocks
+Reply-To: sashiko-reviews@lists.linux.dev
+To: =?utf-8?b?VGhvbWFzIFdlacOfc2NodWggKFNjaG5laWRlciBFbGVjdHJpYyk=?= <thomas.weissschuh@linutronix.de>
+Cc: linux-trace-kernel@vger.kernel.org
+In-Reply-To: <20261207-auxclock-nanosleep-v1-33-0cd360894879@linutronix.de>
+References: <20261207-auxclock-nanosleep-v1-0-0cd360894879@linutronix.de>
+ <20261207-auxclock-nanosleep-v1-33-0cd360894879@linutronix.de>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+Date: Tue, 08 Dec 2026 00:41:01 +0000
+X-Rspamd-Pre-Result: action=no action;
+	module=multimap;
+	Matched map: WHITELISTL_DOMAIN
+X-Spam-Status: No, score=-5.70
+X-Spamd-Result: default: False [-5.70 / 8.00];
+	REPLY(-4.00)[];
+	DWL_DNSWL_LOW(-1.00)[kernel.org:dkim];
+	R_SPF_ALLOW(-0.20)[+ip4:172.105.4.254];
+	R_DKIM_ALLOW(-0.20)[kernel.org:s=k20260515];
+	RCVD_IN_DNSWL_MED(-0.20)[172.105.4.254:from];
+	MIME_GOOD(-0.10)[text/plain];
+	MIME_TRACE(0.00)[0:+];
+	FROM_EQ_ENVFROM(0.00)[];
+	FROM_NO_DN(0.00)[];
+	HAS_REPLYTO(0.00)[sashiko-reviews@lists.linux.dev];
+	REPLYTO_DOM_NEQ_FROM_DOM(0.00)[];
+	ASN(0.00)[asn:63949, ipnet:172.105.0.0/19, country:SG];
+	DKIM_TRACE(0.00)[kernel.org:+];
+	REPLYTO_DN_EQ_FROM_DN(0.00)[];
+	PREVIOUSLY_DELIVERED(0.00)[thomas.weissschuh@linutronix.de];
+	WHITELISTL_DOMAIN(0.00)[kernel.org]
+Status: RO
+Content-Length: 5036
+Lines: 122
+
+Thank you for your contribution! Sashiko AI review found 7 potential
+issues to consider:
+- [High] timekeeping: frequency updates fail to refresh conv_aux and
+  notify hrtimers
+- [Medium] timekeeping: mult_was_set_seq ordering and collision drop aux
+  conv updates
+- [Medium] timekeeping: aux clock enable/disable leaves disabled_bases
+  stale in low-res
+- [Medium] timekeeping: aux updates bump clock_was_set_seq outside
+  tk_core.seq
+- [Medium] timekeeping: __do_adjtimex() misses aux hrtimer notify on
+  freq updates
+- [Low] timekeeping: unused CLOCK_SET_TIMERFD macro in tick-internal.h
+- [Low] timekeeping: Missing clock_was_set() for aux clocks in
+  timekeeping_notify()
+--
+
+commit d9c724db3e919dac6a336ae53af4954e25f54fbd
+Author: Thomas Wei=C3=9Fschuh (Schneider Electric) <thomas.weissschuh@linut=
+ronix.de>
+
+timekeeping: Notify hrtimers about changes affecting auxiliary clocks
+
+This commit adds clock_was_set() bitmask helpers for auxiliary clocks and
+calls clock_was_set() when auxiliary clocks are set, adjusted, enabled, or
+disabled, as well as from do_adjtimex().
+
+> diff --git a/kernel/time/timekeeping.c b/kernel/time/timekeeping.c
+> index 3e65bfa4f1629..d29768bf6d33a 100644
+> --- a/kernel/time/timekeeping.c
+> +++ b/kernel/time/timekeeping.c
+> @@ -3569,7 +3569,7 @@ int do_adjtimex(struct __kernel_timex *txc)
+>  	audit_ntp_log(&result.ad);
+> =20
+>  	if (result.clock_set)
+> -		clock_was_set(CLOCK_SET_WALL);
+> +		clock_was_set(CLOCK_SET_WALL | CLOCK_SET_AUX_ALL);
+
+[Severity: High]
+Can frequency updates in do_adjtimex() or aux_clock_adj() trigger
+clock_was_set() or refresh tk_offsets.conv_aux[] in time?
+
+In __do_adjtimex(), frequency changes call result->clock_set |=3D
+__timekeeping_advance(tkd, TK_ADV_FREQ), which only returns true when
+accumulate_nsecs_to_secs() processes a leap second.  Routine frequency
+adjustments (such as ADJ_FREQUENCY or ADJ_TICK) leave result.clock_set false
+for CLOCK_MONOTONIC and always leave it false for auxiliary clocks (which
+reject leap seconds and ADJ_TAI), so clock_was_set() is skipped and armed
+auxiliary hrtimers on nohz-idle CPUs can fire late.
+
+Even when clock_was_set() runs, tk_offsets.conv_aux[] is still stale:
+do_adjtimex() never calls tk_aux_update_core_mono_conv() for active auxilia=
+ry
+timekeepers, and aux_clock_adj() increments tks->mult_was_set_seq after
+__timekeeping_advance() has already run.  When a later tick refreshes
+conv_aux[] via update_wall_time() -> tk_aux_advance(), tk_aux_advance() nev=
+er
+schedules clock_was_set_delayed() (and clock_was_set_work() only passes
+CLOCK_SET_WALL).
+
+[Severity: Medium]
+Should do_adjtimex() pass CLOCK_SET_AUX_ALL on wall-clock and TAI steps?
+
+When do_adjtimex() handles ADJ_SETOFFSET, ADJ_TAI, or a leap second without
+changing monotonic frequency, result.clock_set is true even though neither
+CLOCK_MONOTONIC nor auxiliary clock conversions changed.  Passing
+CLOCK_SET_AUX_ALL causes update_needs_ipi() to iterate active auxiliary bas=
+es
+and convert their expiries under every online CPU's IRQ-disabled
+cpu_base->lock unnecessarily.
+
+[ ... ]
+
+> @@ -3828,6 +3835,8 @@ static void aux_clock_enable(clockid_t id)
+>  		 */
+>  		set_bit(id - CLOCK_AUX, &aux_timekeepers);
+>  	}
+> +
+> +	clock_was_set(CLOCK_SET_AUX(id));
+>  }
+> =20
+>  static void aux_clock_disable(clockid_t id)
+> @@ -3838,6 +3847,8 @@ static void aux_clock_disable(clockid_t id)
+>  		aux_tkd->shadow_timekeeper.clock_valid =3D false;
+>  		timekeeping_update_from_shadow(aux_tkd, TK_UPDATE_ALL);
+>  	}
+> +
+> +	clock_was_set(CLOCK_SET_AUX(id));
+>  }
+
+[Severity: Medium]
+Does clock_was_set() leave cpu_base->disabled_bases and tk_offsets stale in
+periodic low-resolution mode?
+
+When !hrtimer_highres_enabled() && !tick_nohz_is_active(), clock_was_set()
+jumps directly to out_timerfd without calling update_needs_ipi() or
+hrtimer_update_base() on any CPU, leaving disabled_bases and conv_aux[] sta=
+le
+until the next jiffy tick runs hrtimer_run_queues().
+
+For up to a jiffy after aux_clock_enable(), user timers are spuriously
+aborted with -ENODEV in hrtimer_check_user_timer(), and kernel timers hit
+WARN_ON_ONCE(hrtimer_base_is_disabled(base)) in
+hrtimer_expires_to_monotonic().  After aux_clock_disable(), user timers can
+enqueue on the disabled clock or report normal expiration instead of -ENODE=
+V.
+
+[Severity: Low]
+Should timekeeping_notify() also call clock_was_set(CLOCK_SET_AUX_ALL) after
+a clocksource switch?
+
+change_clocksource() -> tk_aux_update_clocksource() calls
+timekeeping_update_from_shadow(tkd, TK_UPDATE_ALL) for each active auxiliary
+clock, which cancels active ADJ_ADJTIME or ADJ_OFFSET slews via TK_CLEAR_NTP
+and updates tk_offsets.conv_aux[].  timekeeping_notify() only calls
+tick_clock_notify(), which is a no-op once nohz or high-resolution mode is
+active, leaving armed auxiliary hrtimers on idle nohz or nohz_full CPUs with
+stale conversion parameters and deadlines so they can fire late.
+
+--=20
+Sashiko AI review =C2=B7 https://sashiko.dev/#/patchset/20261207-auxclock-n=
+anosleep-v1-0-0cd360894879@linutronix.de?part=3D33
+
+From sashiko-bot@kernel.org Tue Dec  8 02:42:29 2026
+Return-Path: <sashiko-bot@kernel.org>
+Received: from galois.linutronix.de
+	by galois.linutronix.de with LMTP
+	id YIG7A4VgF2siuCMAeBNq0Q
+	(envelope-from <sashiko-bot@kernel.org>); Tue, 08 Dec 2026 02:42:29 +0100
+Received: from sea.source.kernel.org (sea.source.kernel.org [172.234.252.31])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature RSA-PSS (2048 bits) server-digest SHA256)
+	(No client certificate requested)
+	by galois.linutronix.de (Postfix) with ESMTPS id 83271402EC
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 02:42:28 +0100 (CET)
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
+	by sea.source.kernel.org (Postfix) with ESMTP id 90E3A414A9
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 01:42:26 +0000 (UTC)
+Received: by smtp.kernel.org (Postfix) with ESMTPSA id 626A51F0092B;
+	Tue,  8 Dec 2026 01:42:26 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1796694146;
+	bh=ipQ+85j/lcSXteXgRZBGSFlLSMs9cqG+Kn1tx5Ycd7g=;
+	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
+	b=cxaxY3PVTyNR/2Pg+4pOm4HUKXOut/XZ7kTviQcaHZX9TUKA+ozYvmrBIIBO2+hi9
+	 IKSzbep+4rl5XrqW5ws08Bohj1kMytQmzCbfwo/ZJKi821l+aF2DtNAgpkNbYwTuPG
+	 EajWcNTHXAX0stZNcLVJPPP2l/zI+o2YhsKf4JjEKwwYkuC5MM44fxNRiGWr53AfSn
+	 Go3ixMdCG/nfMMNHzS8DoaICO8f13LEp9W1X/pgKrsduw90KnsTL0EaBF6x2vnjGBm
+	 yZYT61+ToL4cCIjk0s8H1FQYcRtwmm3CuPp1QhioIST6idinHmu7kzBXuOxgHb9Yii
+	 1+drEC5g3uZlQ==
+Message-ID: <sashiko-outbox-255546@kernel.org>
+From: sashiko-bot@kernel.org
+Subject: Re: [PATCH 35/40] hrtimer: Return ENODEV on timer abort during
+ hrtimer_nanosleep()
+Reply-To: sashiko-reviews@lists.linux.dev
+To: =?utf-8?b?VGhvbWFzIFdlacOfc2NodWggKFNjaG5laWRlciBFbGVjdHJpYyk=?= <thomas.weissschuh@linutronix.de>
+Cc: linux-trace-kernel@vger.kernel.org
+In-Reply-To: <20261207-auxclock-nanosleep-v1-35-0cd360894879@linutronix.de>
+References: <20261207-auxclock-nanosleep-v1-0-0cd360894879@linutronix.de>
+ <20261207-auxclock-nanosleep-v1-35-0cd360894879@linutronix.de>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Date: Tue, 08 Dec 2026 01:42:26 +0000
+X-Rspamd-Pre-Result: action=no action;
+	module=multimap;
+	Matched map: WHITELISTL_DOMAIN
+X-Spam-Status: No, score=-5.60
+X-Spamd-Result: default: False [-5.60 / 8.00];
+	REPLY(-4.00)[];
+	DWL_DNSWL_LOW(-1.00)[kernel.org:dkim];
+	R_SPF_ALLOW(-0.20)[+ip4:172.234.252.31];
+	R_DKIM_ALLOW(-0.20)[kernel.org:s=k20260515];
+	RCVD_IN_DNSWL_LOW(-0.10)[172.234.252.31:from];
+	MIME_GOOD(-0.10)[text/plain];
+	ASN(0.00)[asn:63949, ipnet:172.234.224.0/19, country:SG];
+	MIME_TRACE(0.00)[0:+];
+	FROM_EQ_ENVFROM(0.00)[];
+	FROM_NO_DN(0.00)[];
+	REPLYTO_DOM_NEQ_FROM_DOM(0.00)[];
+	WHITELISTL_DOMAIN(0.00)[kernel.org];
+	DKIM_TRACE(0.00)[kernel.org:+];
+	REPLYTO_DN_EQ_FROM_DN(0.00)[];
+	PREVIOUSLY_DELIVERED(0.00)[thomas.weissschuh@linutronix.de];
+	HAS_REPLYTO(0.00)[sashiko-reviews@lists.linux.dev]
+Status: RO
+Content-Length: 5460
+Lines: 141
+
+Thank you for your contribution! Sashiko AI review found 4 potential
+issues to consider:
+- [Medium] hrtimer: do_nanosleep() returns 0 on signal with disabled aux
+  clock
+- [Medium] hrtimer: stale disabled_bases makes do_nanosleep() return 0
+  not -ENODEV
+- [Medium] hrtimer: hrtimer_suitable_target() converts disabled aux
+  clock base
+- [Medium] hrtimer: hrtimer_reprogram() converts disabled soft aux clock
+  base
+--
+
+commit 63bc01c3832efbecac056092836e074c9d584506
+Author: Thomas Wei=C3=9Fschuh (Schneider Electric) <thomas.weissschuh@linut=
+ronix.de>
+
+hrtimer: Return ENODEV on timer abort during hrtimer_nanosleep()
+
+This commit returns -ENODEV from do_nanosleep() when the sleeper hrtimer
+is marked as aborted due to a disabled auxiliary clock.
+
+> diff --git a/kernel/time/hrtimer.c b/kernel/time/hrtimer.c
+> index 60b7c5d5d0a08..6cc9549ffd09f 100644
+> --- a/kernel/time/hrtimer.c
+> +++ b/kernel/time/hrtimer.c
+> @@ -2595,6 +2595,11 @@ static int __sched do_nanosleep(struct hrtimer_sle=
+eper *t, enum hrtimer_mode mod
+> =20
+>  	__set_current_state(TASK_RUNNING);
+> =20
+> +	if (hrtimer_is_aborted(&t->timer)) {
+> +		/* Disabled auxiliary clock. */
+> +		return -ENODEV;
+> +	}
+> +
+>  	if (!hrtimer_sleeper_task_get(t))
+>  		return 0;
+> =20
+
+[Severity: Medium]
+Can do_nanosleep() still return 0 instead of -ENODEV when a signal wakes
+a relative sleep concurrently with disabling the auxiliary clock?
+
+If the signal cancels the timer before the clock abort runs,
+hrtimer_is_aborted() stays false and do_nanosleep() falls into the
+restart->nanosleep.type !=3D TT_NONE path:
+
+CPU0                              CPU1
+do_nanosleep()
+  schedule()
+  <signal wakes task>
+  hrtimer_cancel(&t->timer)
+                                  aux_clock_disable()
+                                    clock_valid =3D false
+                                    timekeeping_update_from_shadow()
+  hrtimer_is_aborted() -> false
+  hrtimer_expires_remaining()
+    hrtimer_cb_get_time() -> KTIME_MAX
+  rem <=3D 0  <-- returns 0
+
+Because __hrtimer_cb_get_time() returns KTIME_MAX once ktime_get_aux()
+sees clock_valid =3D=3D false, hrtimer_expires_remaining() produces a
+non-positive remainder and do_nanosleep() reports normal sleep completion
+without writing rmtp instead of returning -ENODEV.
+
+[Severity: Medium]
+Does a stale cpu_base->disabled_bases cache cause do_nanosleep() to
+return 0 immediately on a disabled auxiliary clock?
+
+In hrtimer_check_user_timer(), is_aborted is read from the cached
+cpu_base->disabled_bases bitmap, while the expiry comparison reads the
+live timekeeper via ktime_get_aux():
+
+kernel/time/hrtimer.c:hrtimer_check_user_timer() {
+	is_aborted =3D hrtimer_base_is_disabled(base);
+	...
+	else if (expires > hrtimer_cb_get_time(timer))
+		return true;
+
+	debug_hrtimer_deactivate(timer);
+	__remove_hrtimer(timer, base, HRTIMER_STATE_INACTIVE, false);
+	hrtimer_set_aborted(timer, is_aborted);
+	trace_hrtimer_start_expired(timer);
+	return false;
+}
+
+When !hrtimer_highres_enabled() && !tick_nohz_is_active(),
+clock_was_set() skips updating cpu_base->disabled_bases until the next
+tick (and on SMP there is also a window before clock_was_set() updates
+remote bases, or on CPU online in hrtimers_cpu_starting()).
+hrtimer_cb_get_time() then returns KTIME_MAX so the timer is deactivated
+with is_aborted =3D=3D false, hrtimer_sleeper_start_expires() clears t->tas=
+k,
+and do_nanosleep() returns 0 instead of -ENODEV.
+
+[Severity: Medium]
+Can starting the unpinned sleeper timer in do_nanosleep() hit
+WARN_ON_ONCE(hrtimer_base_is_disabled(base)) in
+hrtimer_expires_to_monotonic()?
+
+On SMP with timer migration enabled, __hrtimer_start_range_ns() calls
+switch_hrtimer_base() -> hrtimer_suitable_target() before
+hrtimer_check_user_timer() runs whenever a remote CPU base is elected
+(for instance if the task migrated CPUs after
+hrtimer_setup_sleeper_on_stack()).  hrtimer_suitable_target() calls
+hrtimer_expires_to_monotonic(new_base, ...) without checking
+hrtimer_base_is_disabled(new_base), triggering the warning and running
+ktime_aux_to_mono() with zeroed or stale conversion parameters, which can
+also migrate the disabled-clock timer to the remote CPU instead of
+aborting it locally.
+
+[Severity: Medium]
+Can disabling a soft auxiliary clock while hrtimer_run_softirq() is
+running trigger WARN_ON_ONCE in hrtimer_expires_to_monotonic() and delay
+the -ENODEV wakeup?
+
+CPU0                              CPU1
+hrtimer_run_softirq()
+  __hrtimer_run_queues()
+    snapshot active disabled
+    __run_hrtimer() drops lock
+                                  aux_clock_disable(CLOCK_AUX0)
+                                    clock_was_set()
+                                      sets AUX0_SOFT in disabled_bases
+  softirq_activated =3D false
+  hrtimer_update_softirq_timer()
+    __hrtimer_get_next_event() -> 0
+    hrtimer_reprogram()
+      hrtimer_expires_to_monotonic()  <-- WARN_ON_ONCE
+
+Because softirq_activated is true during __hrtimer_run_queues(),
+retrigger_next_event() skips soft bases, and the loop finishes over its
+stale active snapshot.  hrtimer_update_softirq_timer() then discards the
+0 returned by __hrtimer_get_next_event() and calls hrtimer_reprogram(),
+which converts the disabled base using stale aux_mono_conv parameters
+instead of 0, potentially skipping hardware reprogramming and leaving the
+sleeping task un-aborted.
+
+--=20
+Sashiko AI review =C2=B7 https://sashiko.dev/#/patchset/20261207-auxclock-n=
+anosleep-v1-0-0cd360894879@linutronix.de?part=3D35
+
+From sashiko-bot@kernel.org Tue Dec  8 02:58:01 2026
+Return-Path: <sashiko-bot@kernel.org>
+Received: from galois.linutronix.de
+	by galois.linutronix.de with LMTP
+	id 6KQXEClkF2tKwyMAeBNq0Q
+	(envelope-from <sashiko-bot@kernel.org>); Tue, 08 Dec 2026 02:58:01 +0100
+Received: from tor.source.kernel.org (tor.source.kernel.org [IPv6:2600:3c04:e001:324:0:1991:8:25])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature RSA-PSS (2048 bits))
+	(No client certificate requested)
+	by galois.linutronix.de (Postfix) with ESMTPS id BCF7E40296
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 02:57:59 +0100 (CET)
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=linutronix.de;
+	s=2020; t=1796695080; h=from:from:reply-to:reply-to:subject:subject:date:date:
+	 message-id:message-id:to:to:cc:cc:mime-version:mime-version:
+	 content-type:content-type:
+	 content-transfer-encoding:content-transfer-encoding:
+	 in-reply-to:in-reply-to:references:references:dkim-signature;
+	bh=JBKc4TLCyjjMKLQark+TTG8TULTRTDiVlNS8ZL3D7Vk=;
+	b=ZMIGoNMX2V0Mg/GzAymJfusnTni4/DxxIAeW6W02+FU7isvdPuYIOHKbqL1lfYFE7eptkQ
+	voU/ZPzFBWAyMBybWN0OE37Fi5mFSwobh6UEkwfxWall9f6dgSpoAfUGv8/YSmKBkB9ips
+	kpHhzTzK1Q0trGgWFMR6CjE0RB3oBv4As66ZqEbMaF/tOJTBGSXKxWuJBVo4/7c3HF876r
+	frfsAx1e4ylln3bLKXyXmnupXMhqW+xj1oGjZhnFdYgwo9wwgUxvewDuvUmMA8jKsKzfvf
+	zd432N7Ig3J3RH3R5xRL26C8kvBLzneYyYofhf5abCUzfQnw6qGjx8+NbxcaWw==
+ARC-Seal: i=1; s=2020; d=linutronix.de; t=1796695080; a=rsa-sha256;
+	cv=none;
+	b=zOM09abU74KEAHUOvkdqbhI8mez3rOH+xGgXoLZjHz1/fUuZlDmGjWJsTM3dePwkIgfCqa
+	DVewKBPahcbOafVZkyAZ13PCvgA97bpL2uB6qf/azbbAAW/0LRsWOxYl0moInSZe1IkkkX
+	05xMwYtci2895N+BjkW1Wg149LcG5RbBsZcmcubl0V9YQ7lucjCXtFbF4GaWZX/RccWRu1
+	dFM5SmoZFNq1viUvz5hbNiAD356mbYfnW1Js0YWBMmi6gY9wzbPBPoPLJYjKDRIf1FN5aT
+	xOr4m2em1H5YzpYn0/qXQ0n6tWdHdhxm9jdyx39OChHkcYSGUY9+DSzy8t1veg==
+ARC-Authentication-Results: i=1;
+	galois.linutronix.de;
+	dkim=pass header.d=kernel.org header.s=k20260515 header.b=Tl4RFVYx;
+	spf=pass (galois.linutronix.de: domain of sashiko-bot@kernel.org designates 2600:3c04:e001:324:0:1991:8:25 as permitted sender) smtp.mailfrom=sashiko-bot@kernel.org;
+	dmarc=pass (policy=quarantine) header.from=kernel.org
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
+	by tor.source.kernel.org (Postfix) with ESMTP id 4E17661EA3
+	for <thomas.weissschuh@linutronix.de>; Tue,  8 Dec 2026 01:57:58 +0000 (UTC)
+Received: by smtp.kernel.org (Postfix) with ESMTPSA id DFEAF1F00A14;
+	Tue,  8 Dec 2026 01:57:57 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1796695078;
+	bh=JBKc4TLCyjjMKLQark+TTG8TULTRTDiVlNS8ZL3D7Vk=;
+	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
+	b=Tl4RFVYxC0HTRP5bJus1P+8y7rI2kTsPzAvKi0OsyLdeuVxVayfK4FJa+XnHFRhe8
+	 xDPh5lpRfof57M4PbC3rbclgYPxrHQKOOu8OCy9eN0otn6E+0hODYGyFbVv+VVWlCo
+	 N0OxDmsl8uNRXEASTR4E/A5fGG8iRykYzqnOpmkfQ8Xq+dcUcbe/8mu5sgBLO6+cvC
+	 0RujH43ODALUKvCToiD3vNC2fgEKRR7PNIkpOQoP8VIKi1W9/F5GShVcbxDdE/0ij6
+	 RRSyfeu7kZw+8zAIrZ/PRFrCd97vKTy2HNKVP5bx5fjExmnqUf/6pVyt8HMfVAnllj
+	 aQEv4HkUJ7VPg==
+Message-ID: <sashiko-outbox-255578@kernel.org>
+From: sashiko-bot@kernel.org
+Subject: Re: [PATCH 36/40] timekeeping: auxclock: Implement
+ clock_nanosleep()
+Reply-To: sashiko-reviews@lists.linux.dev
+To: =?utf-8?b?VGhvbWFzIFdlacOfc2NodWggKFNjaG5laWRlciBFbGVjdHJpYyk=?= <thomas.weissschuh@linutronix.de>
+Cc: linux-trace-kernel@vger.kernel.org
+In-Reply-To: <20261207-auxclock-nanosleep-v1-36-0cd360894879@linutronix.de>
+References: <20261207-auxclock-nanosleep-v1-0-0cd360894879@linutronix.de>
+ <20261207-auxclock-nanosleep-v1-36-0cd360894879@linutronix.de>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+Date: Tue, 08 Dec 2026 01:57:57 +0000
+X-Rspamd-Pre-Result: action=no action;
+	module=multimap;
+	Matched map: WHITELISTL_DOMAIN
+X-Spam-Status: No, score=-9.20
+X-Spamd-Result: default: False [-9.20 / 8.00];
+	REPLY(-4.00)[];
+	WHITELIST_SPF_DKIM(-3.00)[kernel.org:d:+,kernel.org:s:+];
+	DWL_DNSWL_LOW(-1.00)[kernel.org:dkim];
+	DMARC_POLICY_ALLOW(-0.50)[kernel.org,quarantine];
+	R_DKIM_ALLOW(-0.20)[kernel.org:s=k20260515];
+	RCVD_IN_DNSWL_MED(-0.20)[2600:3c04:e001:324:0:1991:8:25:from];
+	R_SPF_ALLOW(-0.20)[+ip6:2600:3c04:e001:324::/64:c];
+	MIME_GOOD(-0.10)[text/plain];
+	MIME_TRACE(0.00)[0:+];
+	FROM_EQ_ENVFROM(0.00)[];
+	FROM_NO_DN(0.00)[];
+	DKIM_TRACE(0.00)[kernel.org:+];
+	ARC_NA(0.00)[];
+	ASN(0.00)[asn:63949, ipnet:2600:3c04::/32, country:SG];
+	HAS_REPLYTO(0.00)[sashiko-reviews@lists.linux.dev];
+	ARC_SIGNED(0.00)[linutronix.de:s=2020:i=1];
+	REPLYTO_DN_EQ_FROM_DN(0.00)[];
+	REPLYTO_DOM_NEQ_FROM_DOM(0.00)[];
+	PREVIOUSLY_DELIVERED(0.00)[thomas.weissschuh@linutronix.de];
+	WHITELISTL_DOMAIN(0.00)[kernel.org]
+Status: RO
+Content-Length: 9260
+Lines: 207
+
+Thank you for your contribution! Sashiko AI review found 13 potential
+issues to consider:
+- [High] hrtimer: missing disabled-base check in
+  hrtimer_suitable_target()
+- [Medium] hrtimer: stale disabled_bases breaks aux clock_nanosleep()
+  ENODEV
+- [Medium] hrtimer: disabled_bases uninitialized at boot and stale on
+  CPU online
+- [Medium] hrtimer: do_nanosleep() returns 0 on signal plus aux clock
+  disable race
+- [Medium] hrtimer: hrtimer_update_softirq_timer() reprograms disabled
+  aux base
+- [Medium] hrtimer: active_mask mutation skips
+  hrtimer_sync_wait_running() for aux
+- [Medium] timekeeping: clock_was_set_seq incremented outside
+  tk_core.seq for aux clocks
+- [Medium] timekeeping: mult_was_set_seq incremented after
+  __timekeeping_advance()
+- [Medium] hrtimer: missing disabled aux clock check in
+  hrtimer_suitable_target()
+- [Medium] hrtimer: missing disabled aux clock check in
+  hrtimer_reprogram()
+- [Medium] timekeeping: timekeeping_max_deferment() ignores active
+  auxiliary clocks
+- [Medium] timekeeping: missing aux clock bounds in
+  __timekeeping_inject_offset()
+- [Low] timekeeping: aux_clock_nsleep() duplicates common_nsleep()
+--
+
+commit 0bd8a1f470d57f6f5260ee36bee32609cafa943f
+Author: Thomas Wei=C3=9Fschuh (Schneider Electric) <thomas.weissschuh@linut=
+ronix.de>
+
+timekeeping: auxclock: Implement clock_nanosleep()
+
+This commit adds aux_clock_nsleep() and wires it up to clock_aux.nsleep
+using hrtimer_nanosleep() to support clock_nanosleep() on auxiliary clocks.
+
+>  const struct k_clock clock_aux =3D {
+>  	.clock_getres		=3D aux_get_res,
+>  	.clock_get_timespec	=3D aux_get_timespec,
+>  	.clock_set		=3D aux_clock_set,
+>  	.clock_adj		=3D aux_clock_adj,
+> +	.nsleep			=3D aux_clock_nsleep,
+
+[Severity: High]
+Can unprivileged callers trigger WARN_ON_ONCE(hrtimer_base_is_disabled(base=
+))
+in hrtimer_expires_to_monotonic() by calling clock_nanosleep() on a disabled
+auxiliary clock?
+
+aux_clock_nsleep() passes unpinned modes to hrtimer_nanosleep(), so when a
+task runs on a nohz_full CPU or migrates CPUs, __hrtimer_start_range_ns()
+calls switch_hrtimer_base() -> hrtimer_suitable_target(). That function
+calls hrtimer_expires_to_monotonic(new_base, ...) without checking
+hrtimer_base_is_disabled(new_base).
+
+Any unprivileged user calling clock_nanosleep() on a default-disabled
+auxiliary clock can hit the WARN_ON_ONCE (panicking panic_on_warn=3D1 syste=
+ms)
+and evaluate ktime_aux_to_mono() on zeroed or stale conversion parameters.
+Checking hrtimer_base_is_disabled(new_base) in hrtimer_suitable_target() and
+returning false would keep the timer local for immediate abort.
+
+[Severity: Medium]
+Can clock_nanosleep() on a disabled auxiliary clock return 0 instead of
+-ENODEV when cpu_base->disabled_bases is stale?
+
+aux_clock_disable() clears clock_valid before clock_was_set() updates
+per-CPU disabled_bases, and on periodic low-res systems
+(!hrtimer_highres_enabled() && !tick_nohz_is_active()), clock_was_set()
+jumps to out_timerfd without updating disabled_bases until the next tick.
+An SMP window also exists before clock_was_set() updates other CPUs.
+
+In hrtimer_check_user_timer(), is_aborted reads the stale
+hrtimer_base_is_disabled(base) (false), while hrtimer_cb_get_time(timer)
+reads the live clock_valid and returns KTIME_MAX. Because
+expires > KTIME_MAX is false, the timer is removed with is_aborted =3D false
+and do_nanosleep() returns 0 instead of -ENODEV. Similarly, right after
+aux_clock_enable() on periodic low-res systems, a stale disabled_bases bit
+causes clock_nanosleep() to return -ENODEV for up to one jiffy.
+
+[Severity: Medium]
+Is hrtimer_bases.disabled_bases left zero-initialized at boot and stale when
+a CPU comes online?
+
+DEFINE_PER_CPU(struct hrtimer_cpu_base, hrtimer_bases) leaves disabled_bases
+as 0 (treating all auxiliary clocks as enabled instead of
+HRTIMER_ACTIVE_AUX), and neither hrtimers_prepare_cpu() nor
+hrtimers_cpu_starting() initializes it or calls hrtimer_update_base().
+Because clock_was_set() only iterates online CPUs, a newly booted or
+hot-plugged CPU keeps stale disabled_bases and conversion parameters until
+its first tick.
+
+A clock_nanosleep() running on that CPU before its first tick can return 0
+instead of -ENODEV on disabled auxiliary clocks, or spuriously fail with
+-ENODEV on an auxiliary clock enabled while the CPU was offline.
+
+[Severity: Medium]
+Can a signal-interrupted relative clock_nanosleep() return 0 instead of
+-ENODEV or restarting when the auxiliary clock is disabled concurrently?
+
+CPU0 (do_nanosleep)               CPU1 (aux_clock_disable)
+<signal wakes task>
+hrtimer_cancel(&t->timer)
+                                  clock_valid =3D false
+hrtimer_expires_remaining()
+  __hrtimer_cb_get_time()
+    returns KTIME_MAX
+rem <=3D 0 -> return 0              <-- false sleep completion
+
+Because hrtimer_cancel() dequeues the timer before any abort callback runs,
+hrtimer_is_aborted() is false. Once clock_valid is cleared,
+__hrtimer_cb_get_time() returns KTIME_MAX, making
+hrtimer_expires_remaining() <=3D 0 so do_nanosleep() returns 0 without
+updating rmtp.
+
+[Severity: Medium]
+Can hrtimer_update_softirq_timer() pass a timer from a disabled auxiliary
+base into hrtimer_reprogram() on CONFIG_PREEMPT_RT?
+
+In hrtimer_run_softirq(), __hrtimer_run_queues() snapshots disabled bases
+once before __run_hrtimer() drops cpu_base->lock during callbacks. If
+another auxiliary clock with an active soft timer on that CPU is disabled
+while the lock is dropped, that disabled base still has an active timer when
+hrtimer_update_softirq_timer() runs.
+
+hrtimer_update_softirq_timer() calls __hrtimer_get_next_event(), which
+returns expires =3D 0 and sets cpu_base->softirq_next_timer to the disabled
+base's timer, but discards expires and passes softirq_next_timer to
+hrtimer_reprogram(). hrtimer_reprogram() then calls
+hrtimer_expires_to_monotonic() without checking hrtimer_base_is_disabled(),
+firing WARN_ON_ONCE and programming a stale future expiry instead of 0.
+
+[Severity: Medium]
+Does mutating active_mask in __hrtimer_run_queues() prevent
+hrtimer_sync_wait_running() from running for auxiliary softirq timers on
+CONFIG_PREEMPT_RT?
+
+__hrtimer_run_queues() masks active_mask &=3D HRTIMER_ACTIVE_AUX in place
+before calling hrtimer_run_base(). Because the system soft base bits are
+cleared, the active_mask =3D=3D HRTIMER_ACTIVE_SOFT check in hrtimer_run_ba=
+se()
+is always false for auxiliary timers.
+
+Tasks blocked in hrtimer_cancel_wait_running() then cannot acquire
+softirq_expiry_lock between auxiliary callbacks, causing RT cancellation
+latency spikes until every expiring or aborting auxiliary timer on that
+base finishes.
+
+[Severity: Medium]
+Does __do_adjtimex() increment tks->mult_was_set_seq too late for
+__timekeeping_advance() to see it?
+
+__do_adjtimex() calls __timekeeping_advance(tkd, TK_ADV_FREQ) before
+incrementing tks->mult_was_set_seq. Inside __timekeeping_advance(),
+tk_aux_update_core_mono_conv() still sees
+aux_tk->mult_was_set_seq =3D=3D core_tk->mult_was_set_seq and skips refresh=
+ing
+tk_offsets.conv_aux.
+
+If the core clock frequency is also adjusted before the next tick, both
+sequence numbers advance to the same value and the next tick misses both
+multiplier updates until deviation exceeds 25 ns or 90 seconds elapse.
+Incrementing tks->mult_was_set_seq before __timekeeping_advance() ensures
+the conversion update runs immediately.
+
+[Severity: Medium]
+When an auxiliary clock was previously enabled and later disabled, can
+hrtimer_suitable_target() migrate a disabled-clock clock_nanosleep() timer
+onto a remote housekeeping CPU?
+
+On CONFIG_NO_HZ_FULL, aux_clock_nsleep() starts an unpinned timer, so
+hrtimer_prefer_local() returns false and switch_hrtimer_base() calls
+hrtimer_suitable_target() on a remote housekeeping CPU without checking
+hrtimer_base_is_disabled(new_base). That fires WARN_ON_ONCE in
+hrtimer_expires_to_monotonic() and feeds stale aux_mono_conv parameters
+(which remain populated on disable even after commit "timekeeping: Copy only
+valid auxiliary clock conversion parameters") into ktime_aux_to_mono(),
+yielding mono_base + 180s and falsely migrating the timer onto the remote
+CPU.
+
+[Severity: Medium]
+Can the missing hrtimer_base_is_disabled() check in hrtimer_reprogram()
+stall softirq clock_nanosleep() sleepers for up to 180 seconds on
+CONFIG_PREEMPT_RT?
+
+CPU0 (hrtimer_run_softirq)        CPU1 (aux_clock_disable)
+__hrtimer_run_queues()
+  snapshot disabled: AUX1_SOFT
+  __run_hrtimer(T_aux1)
+    unlock(cpu0->lock)
+                                  clock_was_set(AUX0)
+                                    update_needs_ipi()
+                                      disable AUX0_SOFT on CPU0
+                                    IPI -> retrigger_next_event()
+                                      (skips SOFT: softirq_activated)
+  exit disabled-base loop
+softirq_activated =3D false
+hrtimer_update_softirq_timer()
+  __hrtimer_get_next_event() -> 0
+  hrtimer_reprogram(T_aux0)       <-- WARN_ON_ONCE + stale +180s expiry
+
+Because hrtimer_reprogram() does not check hrtimer_base_is_disabled(base),
+it computes a stale mono_base + 180s expiry instead of 0 for
+softirq_expires_next. In low-res mode or NOHZ idle, affected sleepers can
+stall for up to 180 seconds instead of aborting immediately with -ENODEV.
+
