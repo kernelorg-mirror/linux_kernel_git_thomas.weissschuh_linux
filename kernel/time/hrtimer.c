@@ -2276,6 +2276,7 @@ retry:
 		delta = ktime_sub(now, entry_time);
 		cpu_base->max_hang_time = max_t(unsigned int, cpu_base->max_hang_time, delta);
 		cpu_base->nr_hangs++;
+		WARN_ON(1);
 		cpu_base->hang_detected = true;
 	}
 
