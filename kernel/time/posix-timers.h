@@ -45,6 +45,8 @@ extern const struct k_clock clock_aux;
 
 void posix_timer_queue_signal(struct k_itimer *timr);
 
+int common_nsleep(const clockid_t which_clock, int flags, const struct timespec64 *rqtp);
+
 void common_timer_get(struct k_itimer *timr, struct itimerspec64 *cur_setting);
 int common_timer_set(struct k_itimer *timr, int flags,
 		     struct itimerspec64 *new_setting,
