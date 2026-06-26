@@ -8,6 +8,7 @@
 #include <linux/tracepoint.h>
 #include <linux/hrtimer.h>
 #include <linux/timer.h>
+#include <trace/misc/timekeeping.h>
 
 DECLARE_EVENT_CLASS(timer_class,
 
@@ -161,14 +162,6 @@ TRACE_EVENT(timer_base_idle,
 	TP_printk("is_idle=%d cpu=%d",
 		  __entry->is_idle, __entry->cpu)
 );
-
-TRACE_DEFINE_SYM_LIST(clockid,						\
-		{ CLOCK_REALTIME,	"CLOCK_REALTIME"	},	\
-		{ CLOCK_MONOTONIC,	"CLOCK_MONOTONIC"	},	\
-		{ CLOCK_BOOTTIME,	"CLOCK_BOOTTIME"	},	\
-		{ CLOCK_TAI,		"CLOCK_TAI"		},	\
-);
-#define decode_clockid(_clockid)	__print_sym(_clockid, clockid)
 
 TRACE_DEFINE_SYM_LIST(hrtimer_mode,					\
 		{ HRTIMER_MODE_ABS,		"ABS"		},	\
