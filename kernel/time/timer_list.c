@@ -116,15 +116,37 @@ static void
 print_base(struct seq_file *m, const struct tk_clock_offsets *offsets,
 	   struct hrtimer_clock_base *base, ktime_t now)
 {
-	ktime_t offset = base_offset(base->clockid, offsets);
+	ktime_t basenow;
 
 	SEQ_printf(m, "  .base:       %p\n", base);
 	SEQ_printf(m, "  .index:      %d\n", base->index);
 
 	SEQ_printf(m, "  .resolution: %u nsecs\n", hrtimer_resolution);
-	SEQ_printf(m, "  .offset:     %lld nsecs\n", (long long)offset);
+
+	if (clockid_is_aux_clock(base->clockid)) {
+		bool enabled = test_bit(base->clockid - CLOCK_AUX, offsets->conv_aux_valid);
+		const struct tk_aux_mono_conv *conv = &offsets->conv_aux[base->clockid - CLOCK_AUX];
+
+		SEQ_printf(m, "  .enabled:      %d\n", enabled);
+		if (enabled) {
+			basenow = ktime_mono_to_aux(conv, now);
+			SEQ_printf(m, "  .mono_base:  %lld nsecs\n", (long long)conv->mono_base);
+			SEQ_printf(m, "  .aux_base:   %lld nsecs\n", (long long)conv->aux_base);
+			SEQ_printf(m, "  .mono_mult:  %u\n", conv->mono_mult);
+			SEQ_printf(m, "  .aux_mult:   %u\n", conv->aux_mult);
+		} else {
+			basenow = KTIME_MAX;
+		}
+
+	} else {
+		ktime_t offset = base_offset(base->clockid, offsets);
+
+		basenow = ktime_add(now, offset);
+		SEQ_printf(m, "  .offset:     %lld nsecs\n", (long long)offset);
+	}
+
 	SEQ_printf(m,   "active timers:\n");
-	print_active_timers(m, base, ktime_add(now, offset));
+	print_active_timers(m, base, basenow);
 }
 
 static void print_cpu(struct seq_file *m, int cpu, ktime_t now)
@@ -277,7 +299,7 @@ static void timer_list_show_tickdevices_header(struct seq_file *m)
 
 static inline void timer_list_header(struct seq_file *m, ktime_t now)
 {
-	SEQ_printf(m, "Timer List Version: v0.11\n");
+	SEQ_printf(m, "Timer List Version: v0.12\n");
 	SEQ_printf(m, "HRTIMER_MAX_CLOCK_BASES: %d\n", HRTIMER_MAX_CLOCK_BASES);
 	SEQ_printf(m, "now at %lld nsecs\n", (long long)now);
 	SEQ_printf(m, "\n");
