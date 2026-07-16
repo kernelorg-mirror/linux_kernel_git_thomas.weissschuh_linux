@@ -67,6 +67,7 @@ enum hrtimer_base_type {
  * @softirq_expiry_lock:	Lock which is taken while softirq based hrtimer are expired
  * @online:			CPU is online from an hrtimers point of view
  * @timer_waiters:		A hrtimer_cancel() waiters for the timer callback to finish.
+ * @disabled_bases:		Bitfield to mark disabled bases
  * @expires_next:		Absolute time of the next event, is required for remote
  *				hrtimer enqueue; it is the total first expiry time (hard
  *				and soft hrtimer are taken into account)
@@ -97,6 +98,9 @@ struct hrtimer_cpu_base {
 	unsigned short			nr_retries;
 	unsigned short			nr_hangs;
 	unsigned int			max_hang_time;
+#endif
+#ifdef CONFIG_POSIX_AUX_CLOCKS
+	unsigned int			disabled_bases;
 #endif
 #ifdef CONFIG_PREEMPT_RT
 	spinlock_t			softirq_expiry_lock;
