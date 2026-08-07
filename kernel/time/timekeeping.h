@@ -2,6 +2,7 @@
 #ifndef _KERNEL_TIME_TIMEKEEPING_H
 #define _KERNEL_TIME_TIMEKEEPING_H
 
+#include <linux/export.h>
 #include <linux/timekeeping_types.h>
 
 /*
@@ -35,5 +36,17 @@ extern raw_spinlock_t jiffies_lock;
 extern seqcount_raw_spinlock_t jiffies_seq;
 
 #define CS_NAME_LEN	32
+
+#if IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS_KUNIT_TEST)
+void tk_aux_capture_mono_conv(struct tk_aux_mono_conv *conv,
+			      ktime_t mono_now, u32 mono_mult,
+			      ktime_t aux_now, u32 aux_mult);
+#endif
+
+#if IS_MODULE(CONFIG_POSIX_AUX_CLOCKS_KUNIT_TEST)
+#define EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(_symbol)	EXPORT_SYMBOL_FOR_MODULES(_symbol, "aux_clocks_kunit_test")
+#else
+#define EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(_symbol)
+#endif
 
 #endif
