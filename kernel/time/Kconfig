@@ -216,4 +216,14 @@ config POSIX_AUX_CLOCKS
 	  and other clock domains, which are not correlated to the TAI/NTP
 	  notion of time.
 
+config POSIX_AUX_CLOCKS_KUNIT_TEST
+	tristate "KUnit test for auxiliary clock functions" if !KUNIT_ALL_TESTS
+	depends on KUNIT
+	depends on POSIX_AUX_CLOCKS
+	default KUNIT_ALL_TESTS
+	help
+	  Enable this option to test auxiliary clock functions.
+
+	  If unsure, say N.
+
 endmenu
