@@ -311,6 +311,10 @@ static void tk_aux_update_core_mono_conv(struct timekeeper *aux_tk, bool clock_w
 		 */
 		do_update = true;
 
+	} else if (aux_tk->mult_was_set_seq != core_tk->mult_was_set_seq) {
+		/* The core or auxiliary timekeeper had its multiplier changed explicitly. */
+		do_update = true;
+
 	} else {
 		/*
 		 * The scaled math used in the conversion of the timestamp deltas is imprecise.
@@ -340,6 +344,9 @@ static void tk_aux_update_core_mono_conv(struct timekeeper *aux_tk, bool clock_w
 	if (clock_valid)
 		*mono_conv = updated_mono_conv;
 	write_seqcount_end(&tk_core.seq);
+
+	/* Resynchronize the sequence counters, the parameters have been updated. */
+	aux_tk->mult_was_set_seq = core_tk->mult_was_set_seq;
 }
 
 #else
@@ -2736,6 +2743,18 @@ static int __init timekeeping_init_ops(void)
 }
 device_initcall(timekeeping_init_ops);
 
+static void tk_mult_was_set(struct timekeeper *tk)
+{
+	if (!IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS))
+		return;
+
+	/* Avoid collisions when both clocks are adjusted simultaneously. */
+	if (timekeeper_is_core_tk(tk))
+		tk->mult_was_set_seq++;
+	else
+		tk->mult_was_set_seq--;
+}
+
 /*
  * Apply a multiplier adjustment to the timekeeper
  */
@@ -2817,6 +2836,8 @@ static __always_inline void timekeeping_apply_adjustment(struct timekeeper *tk,
 	tk->xtime_interval += interval;
 	tk->tkr_mono.xtime_nsec -= offset;
 	tk->ntp_error += offset << tk->ntp_error_shift;
+
+	tk_mult_was_set(tk);
 }
 
 /*
@@ -3797,6 +3818,8 @@ static void aux_clock_enable(clockid_t id)
 	aux_tks->id = aux_tkd->timekeeper.id;
 	/* Setup the timekeeper based on the current system clocksource */
 	tk_setup_internals(aux_tks, tkr_raw->clock);
+	/* Reset to the core timekeeper sequence value */
+	aux_tks->mult_was_set_seq = tk_core.shadow_timekeeper.mult_was_set_seq;
 
 	/* Mark it valid and set it live */
 	aux_tks->clock_valid = true;
