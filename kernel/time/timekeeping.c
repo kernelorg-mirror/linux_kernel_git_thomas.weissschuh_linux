@@ -350,6 +350,9 @@ static void tk_aux_update_core_mono_conv(struct timekeeper *aux_tk, bool clock_w
 		*mono_conv = updated_mono_conv;
 	write_seqcount_end(&tk_core.seq);
 
+	trace_timekeeping_auxclock_conversion_update(tkid_to_clockid(aux_tk->id), clock_valid,
+						     mono_base, aux_base, mono_mult, aux_mult);
+
 	/* Resynchronize the sequence counters, the parameters have been updated. */
 	aux_tk->mult_was_set_seq = core_tk->mult_was_set_seq;
 }
