@@ -2,6 +2,9 @@
 #ifndef _LINUX_TIMEKEEPING_TYPES_H
 #define _LINUX_TIMEKEEPING_TYPES_H
 
+#include <linux/build_bug.h>
+#include <linux/cache.h>
+#include <linux/compiler_attributes.h>
 #include <linux/types.h>
 #include <uapi/linux/time.h>
 
@@ -43,7 +46,12 @@ struct tk_clock_offsets {
 	ktime_t			offs_boot;
 	ktime_t			offs_tai;
 	DECLARE_BITMAP(conv_aux_valid, __TK_POSSIBLE_AUX_CLOCKS);
-	struct tk_aux_mono_conv	conv_aux[__TK_POSSIBLE_AUX_CLOCKS];
+	struct tk_aux_mono_conv	conv_aux[__TK_POSSIBLE_AUX_CLOCKS]
+		__aligned(IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS) ? SMP_CACHE_BYTES : 1);
 };
+
+/* Avoid unnecessarily impacted cachelines. */
+static_assert(SMP_CACHE_BYTES % sizeof(struct tk_aux_mono_conv) == 0 ||
+	      sizeof(struct tk_aux_mono_conv) % SMP_CACHE_BYTES == 0);
 
 #endif /* _LINUX_TIMEKEEPING_TYPES_H */
