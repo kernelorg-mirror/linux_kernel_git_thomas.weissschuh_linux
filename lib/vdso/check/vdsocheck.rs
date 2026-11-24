@@ -145,7 +145,7 @@ fn allowed_relocations_for_machine(machine: u16) -> Option<AllowedRelocations<'s
                 74,  /* R_LARCH_PCALA64_HI12 */
                 99,  /* R_LARCH_32_PCREL */
                 128, /* R_LARCH_PCADD_HI20 */
-                128, /* R_LARCH_PCADD_LO12 */
+                129, /* R_LARCH_PCADD_LO12 */
             ],
             ..Default::default()
         }
