@@ -21,7 +21,7 @@ $(obj)/bindings.rs: $(uapi-directory)/linux/elf.h FORCE
 
 HOSTRUSTFLAGS_libbindings := -Amissing_docs -Anon-camel-case-types
 $(obj)/libbindings.rlib: $(obj)/bindings.rs FORCE
-	$(call if_changed_dep,host_rustlib)
+	+$(call if_changed_dep,host_rustlib)
 
 targets += bindings.rs libbindings.rlib
 

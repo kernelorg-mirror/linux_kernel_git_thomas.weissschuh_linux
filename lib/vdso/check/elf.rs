@@ -92,7 +92,7 @@ fn get_data_subslice(data: &[u8], offset: u64, size: u64) -> ParseResult<&[u8]> 
     let size: usize = size.try_into().map_err(|_| ParseError::IndexOutOfRange)?;
     let end = start.checked_add(size).ok_or(ParseError::IndexOutOfRange)?;
 
-    Ok(&data[start..end])
+    data.get(start..end).ok_or(ParseError::IndexOutOfRange)
 }
 
 /// Representation of a complete ELF file.
@@ -282,7 +282,7 @@ impl<'a, T: Copy> SectionEntityIterator<'a, T> {
             return Err(ParseError::InvalidSectionSize);
         }
 
-        if !data.len().is_multiple_of(Self::ENTITY_SIZE) {
+        if data.len().rem_euclid(Self::ENTITY_SIZE) != 0 {
             return Err(ParseError::InvalidSectionSize);
         }
 

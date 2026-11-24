@@ -227,7 +227,8 @@ fn validate_linked_dso<'a>(file: &'a elf::File<'a>) -> ValidationResult<'a> {
         /* No relocations are allowed */
         match section {
             elf::Section::Rel(_) | elf::Section::Rela(_) => {
-                return Err(ValidationError::UnexpectedSection(section))
+                // FIXME detect R_*_NONE
+                return Err(ValidationError::UnexpectedSection(section));
             }
             _ => {}
         }
@@ -276,12 +277,12 @@ fn main() {
 
     for path in args {
         let data = fs::read(&path).unwrap_or_else(|err| {
-            println!("{}: {}: {}", program_name.display(), path.display(), err);
+            eprintln!("{:?}: {:?}: {}", program_name, path, err);
             process::exit(1);
         });
 
         let file = elf::File::new_from_bytes(&data).unwrap_or_else(|err| {
-            println!("{}: {}: {}", program_name.display(), path.display(), err);
+            eprintln!("{:?}: {:?}: {}", program_name, path, err);
             process::exit(2);
         });
 
@@ -292,7 +293,7 @@ fn main() {
         };
 
         result.unwrap_or_else(|err| {
-            println!("{}: {}: {}", program_name.display(), path.display(), err);
+            eprintln!("{:?}: {:?}: {}", program_name, path, err);
             process::exit(3);
         });
     }

@@ -1582,7 +1582,7 @@ PHONY += vdso_prepare
 vdso_prepare: vdsocheck
 
 PHONY += vdsocheck
-vdsocheck:
+vdsocheck: scripts_basic
 	$(Q)$(MAKE) $(build)=lib/vdso/check $@
 endif
 endif
