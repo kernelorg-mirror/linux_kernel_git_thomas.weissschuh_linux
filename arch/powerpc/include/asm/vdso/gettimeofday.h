@@ -10,10 +10,6 @@
 #include <uapi/linux/time.h>
 #include <vdso/time32.h>
 
-#define VDSO_HAS_CLOCK_GETRES		1
-
-#define VDSO_HAS_TIME			1
-
 /*
  * powerpc specific delta calculation.
  *
@@ -45,12 +41,6 @@ static __always_inline int do_syscall_2(const unsigned long _r0, const unsigned 
 	return ret;
 }
 
-static __always_inline
-int gettimeofday_fallback(struct __kernel_old_timeval *_tv, struct timezone *_tz)
-{
-	return do_syscall_2(__NR_gettimeofday, (unsigned long)_tv, (unsigned long)_tz);
-}
-
 #ifdef __powerpc64__
 
 static __always_inline
@@ -67,8 +57,6 @@ int clock_getres_fallback(clockid_t _clkid, struct __kernel_timespec *_ts)
 
 #else
 
-#define BUILD_VDSO32		1
-
 static __always_inline
 int clock_gettime_fallback(clockid_t _clkid, struct __kernel_timespec *_ts)
 {
@@ -79,12 +67,6 @@ static __always_inline
 int clock_getres_fallback(clockid_t _clkid, struct __kernel_timespec *_ts)
 {
 	return do_syscall_2(__NR_clock_getres_time64, _clkid, (unsigned long)_ts);
-}
-
-static __always_inline
-int clock_gettime32_fallback(clockid_t _clkid, struct old_timespec32 *_ts)
-{
-	return do_syscall_2(__NR_clock_gettime, _clkid, (unsigned long)_ts);
 }
 
 static __always_inline
