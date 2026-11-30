@@ -15,26 +15,6 @@
 #include <vdso/time32.h>
 #include <uapi/linux/time.h>
 
-#define VDSO_HAS_CLOCK_GETRES		1
-
-static __always_inline int gettimeofday_fallback(
-				struct __kernel_old_timeval *_tv,
-				struct timezone *_tz)
-{
-	register struct timezone *tz asm("r1") = _tz;
-	register struct __kernel_old_timeval *tv asm("r0") = _tv;
-	register long ret asm ("r0");
-	register long nr asm("r7") = __NR_gettimeofday;
-
-	asm volatile(
-	"	swi #0\n"
-	: "=r" (ret)
-	: "r" (tv), "r" (tz), "r" (nr)
-	: "memory");
-
-	return ret;
-}
-
 static __always_inline long clock_gettime_fallback(
 					clockid_t _clkid,
 					struct __kernel_timespec *_ts)
@@ -43,24 +23,6 @@ static __always_inline long clock_gettime_fallback(
 	register clockid_t clkid asm("r0") = _clkid;
 	register long ret asm ("r0");
 	register long nr asm("r7") = __NR_clock_gettime64;
-
-	asm volatile(
-	"	swi #0\n"
-	: "=r" (ret)
-	: "r" (clkid), "r" (ts), "r" (nr)
-	: "memory");
-
-	return ret;
-}
-
-static __always_inline long clock_gettime32_fallback(
-					clockid_t _clkid,
-					struct old_timespec32 *_ts)
-{
-	register struct old_timespec32 *ts asm("r1") = _ts;
-	register clockid_t clkid asm("r0") = _clkid;
-	register long ret asm ("r0");
-	register long nr asm("r7") = __NR_clock_gettime;
 
 	asm volatile(
 	"	swi #0\n"
