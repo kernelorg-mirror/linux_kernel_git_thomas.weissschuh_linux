@@ -3234,8 +3234,6 @@ static int aux_clock_set(const clockid_t id, const struct timespec64 *tnew)
 
 	if (!timespec64_valid_settod(tnew))
 		return -EINVAL;
-	if (!aux_tkd)
-		return -ENODEV;
 	ret = security_settime64(tnew, NULL);
 	if (ret)
 		return ret;
@@ -3276,9 +3274,6 @@ static int aux_clock_adj(const clockid_t id, struct __kernel_timex *txc)
 {
 	struct tk_data *aux_tkd = aux_get_tk_data(id);
 	struct adjtimex_result result = { };
-
-	if (!aux_tkd)
-		return -ENODEV;
 
 	/*
 	 * @result is ignored for now as there are neither hrtimers nor a
