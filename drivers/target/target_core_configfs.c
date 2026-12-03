@@ -293,7 +293,7 @@ static const struct configfs_group_operations target_core_fabric_group_ops = {
 /*
  * All item attributes appearing in /sys/kernel/target/ appear here.
  */
-static struct configfs_attribute *target_core_fabric_item_attrs[] = {
+static const struct configfs_attribute *const target_core_fabric_item_attrs[] = {
 	&target_core_item_attr_version,
 	&target_core_item_attr_dbroot,
 	NULL,
@@ -304,7 +304,7 @@ static struct configfs_attribute *target_core_fabric_item_attrs[] = {
  */
 static const struct config_item_type target_core_fabrics_item = {
 	.ct_group_ops	= &target_core_fabric_group_ops,
-	.ct_attrs	= target_core_fabric_item_attrs,
+	.ct_attrs_const	= target_core_fabric_item_attrs,
 	.ct_owner	= THIS_MODULE,
 };
 
@@ -2865,7 +2865,7 @@ static ssize_t target_lu_gp_members_show(struct config_item *item, char *page)
 CONFIGFS_ATTR(target_lu_gp_, lu_gp_id);
 CONFIGFS_ATTR_RO(target_lu_gp_, members);
 
-static struct configfs_attribute *target_core_alua_lu_gp_attrs[] = {
+static const struct configfs_attribute *const target_core_alua_lu_gp_attrs[] = {
 	&target_lu_gp_attr_lu_gp_id,
 	&target_lu_gp_attr_members,
 	NULL,
@@ -2885,7 +2885,7 @@ static const struct configfs_item_operations target_core_alua_lu_gp_ops = {
 
 static const struct config_item_type target_core_alua_lu_gp_cit = {
 	.ct_item_ops		= &target_core_alua_lu_gp_ops,
-	.ct_attrs		= target_core_alua_lu_gp_attrs,
+	.ct_attrs_const		= target_core_alua_lu_gp_attrs,
 	.ct_owner		= THIS_MODULE,
 };
 
@@ -3280,7 +3280,7 @@ CONFIGFS_ATTR(target_tg_pt_gp_, preferred);
 CONFIGFS_ATTR(target_tg_pt_gp_, tg_pt_gp_id);
 CONFIGFS_ATTR_RO(target_tg_pt_gp_, members);
 
-static struct configfs_attribute *target_core_alua_tg_pt_gp_attrs[] = {
+static const struct configfs_attribute *const target_core_alua_tg_pt_gp_attrs[] = {
 	&target_tg_pt_gp_attr_alua_access_state,
 	&target_tg_pt_gp_attr_alua_access_status,
 	&target_tg_pt_gp_attr_alua_access_type,
@@ -3315,7 +3315,7 @@ static const struct configfs_item_operations target_core_alua_tg_pt_gp_ops = {
 
 static const struct config_item_type target_core_alua_tg_pt_gp_cit = {
 	.ct_item_ops		= &target_core_alua_tg_pt_gp_ops,
-	.ct_attrs		= target_core_alua_tg_pt_gp_attrs,
+	.ct_attrs_const		= target_core_alua_tg_pt_gp_attrs,
 	.ct_owner		= THIS_MODULE,
 };
 
@@ -3607,7 +3607,7 @@ static void target_core_hba_release(struct config_item *item)
 	core_delete_hba(hba);
 }
 
-static struct configfs_attribute *target_core_hba_attrs[] = {
+static const struct configfs_attribute *const target_core_hba_attrs[] = {
 	&target_attr_hba_info,
 	&target_attr_hba_mode,
 	NULL,
@@ -3620,7 +3620,7 @@ static const struct configfs_item_operations target_core_hba_item_ops = {
 static const struct config_item_type target_core_hba_cit = {
 	.ct_item_ops		= &target_core_hba_item_ops,
 	.ct_group_ops		= &target_core_hba_group_ops,
-	.ct_attrs		= target_core_hba_attrs,
+	.ct_attrs_const		= target_core_hba_attrs,
 	.ct_owner		= THIS_MODULE,
 };
 
