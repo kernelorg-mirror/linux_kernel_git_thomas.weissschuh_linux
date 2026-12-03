@@ -389,13 +389,11 @@ void hv_adj_sched_clock_offset(u64 offset)
 	hv_sched_clock_offset -= offset;
 }
 
-#ifdef HAVE_VDSO_CLOCKMODE_HVCLOCK
 static int hv_cs_enable(struct clocksource *cs)
 {
 	vclocks_set_used(VDSO_CLOCKMODE_HVCLOCK);
 	return 0;
 }
-#endif
 
 static struct clocksource hyperv_cs_tsc = {
 	.name			= "hyperv_clocksource_tsc_page",
@@ -406,12 +404,8 @@ static struct clocksource hyperv_cs_tsc = {
 	.flags			= CLOCK_SOURCE_IS_CONTINUOUS,
 	.suspend		= suspend_hv_clock_tsc,
 	.resume			= resume_hv_clock_tsc,
-#ifdef HAVE_VDSO_CLOCKMODE_HVCLOCK
 	.enable			= hv_cs_enable,
 	.vdso_clock_mode	= VDSO_CLOCKMODE_HVCLOCK,
-#else
-	.vdso_clock_mode	= VDSO_CLOCKMODE_NONE,
-#endif
 };
 
 static u64 notrace read_hv_clock_msr_cs(struct clocksource *arg)
