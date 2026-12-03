@@ -3386,7 +3386,6 @@ TB_CIT_SETUP(dev_alua_tg_pt_gps, NULL, &target_core_alua_tg_pt_gps_group_ops, NU
  */
 static const struct config_item_type target_core_alua_cit = {
 	.ct_item_ops		= NULL,
-	.ct_attrs		= NULL,
 	.ct_owner		= THIS_MODULE,
 };
 
@@ -3703,7 +3702,6 @@ static const struct configfs_group_operations target_core_group_ops = {
 static const struct config_item_type target_core_cit = {
 	.ct_item_ops	= NULL,
 	.ct_group_ops	= &target_core_group_ops,
-	.ct_attrs	= NULL,
 	.ct_owner	= THIS_MODULE,
 };
 
