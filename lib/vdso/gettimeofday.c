@@ -508,7 +508,6 @@ int __cvdso_clock_getres(clockid_t clock, struct __kernel_timespec *res)
 	return __cvdso_clock_getres_data(__arch_get_vdso_u_time_data(), clock, res);
 }
 
-#ifdef BUILD_VDSO32
 static int
 __cvdso_clock_getres_time32_data(const struct vdso_time_data *vd, clockid_t clock,
 				 struct old_timespec32 *res)
@@ -520,8 +519,13 @@ __cvdso_clock_getres_time32_data(const struct vdso_time_data *vd, clockid_t cloc
 
 	ok = __cvdso_clock_getres_common(vd, clock, &ts);
 
-	if (unlikely(!ok))
-		return clock_getres32_fallback(clock, res);
+	if (unlikely(!ok)) {
+		int err;
+
+		err = clock_getres_fallback(clock, &ts);
+		if (err)
+			return err;
+	}
 
 	if (likely(res)) {
 		res->tv_sec = ts.tv_sec;
@@ -536,5 +540,4 @@ __cvdso_clock_getres_time32(clockid_t clock, struct old_timespec32 *res)
 	return __cvdso_clock_getres_time32_data(__arch_get_vdso_u_time_data(),
 						clock, res);
 }
-#endif /* BUILD_VDSO32 */
 #endif /* VDSO_HAS_CLOCK_GETRES */
