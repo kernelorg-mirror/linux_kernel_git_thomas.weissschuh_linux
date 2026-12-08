@@ -881,6 +881,7 @@ static void timekeeping_update_from_shadow(struct tk_data *tkd, unsigned int act
 		update_fast_timekeeper(&tk->tkr_raw,  &tk_fast_raw);
 
 		if (action & TK_CLOCK_WAS_SET) {
+			tk_offsets.seq++;
 			tk_offsets.offs_real = tk->offs_real;
 			tk_offsets.offs_boot = tk->offs_boot;
 			tk_offsets.offs_tai = tk->offs_tai;
@@ -3046,8 +3047,7 @@ void do_timer(unsigned long ticks)
  * @tko:	Pointer to a timekeeper offset struct to store the offsets
  *
  * Returns current monotonic time and updates the offsets if the
- * sequence number in @cwsseq and timekeeper.clock_was_set_seq are
- * different.
+ * sequence number in @cwsseq and tk_offsets.seq are different.
  *
  * Called from hrtimer_interrupt() or retrigger_next_event()
  */
@@ -3066,8 +3066,8 @@ ktime_t ktime_get_update_offsets_now(u32 *cwsseq, struct tk_clock_offsets *tko)
 		nsecs = timekeeping_get_ns(&tk->tkr_mono);
 		base = ktime_add_ns(base, nsecs);
 
-		if (cwsseq_orig != tk->clock_was_set_seq) {
-			*cwsseq = tk->clock_was_set_seq;
+		if (cwsseq_orig != tk_offsets.seq) {
+			*cwsseq = tk_offsets.seq;
 			*tko = tk_offsets;
 		}
 
