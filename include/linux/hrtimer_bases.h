@@ -76,6 +76,7 @@ enum hrtimer_base_type {
  * @softirq_next_timer:		Pointer to the first expiring softirq based timer
  * @deferred_expires_next:	Cached expires next value for deferred rearm
  * @offs_none:			Always zero for CLOCK_MONOTONIC hrtimer_clock_base::offset.
+ * @csd:			Remotely call retrigger_next_event() on this base's cpu
  * @tk_offsets:			Timekeeping clock offsets to CLOCK_MONOTONIC
  * @clock_base:			Array of clock bases for this cpu
  *
@@ -112,9 +113,9 @@ struct hrtimer_cpu_base {
 	struct hrtimer			*softirq_next_timer;
 	ktime_t				deferred_expires_next;
 	const ktime_t			offs_none;
+	call_single_data_t		csd;
 	struct tk_clock_offsets		tk_offsets;
 	struct hrtimer_clock_base	clock_base[HRTIMER_MAX_CLOCK_BASES];
-	call_single_data_t		csd;
 } ____cacheline_aligned;
 
 
