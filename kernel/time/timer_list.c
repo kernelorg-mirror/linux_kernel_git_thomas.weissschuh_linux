@@ -132,8 +132,8 @@ print_base(struct seq_file *m, const struct tk_clock_offsets *offsets,
 			basenow = ktime_mono_to_aux(conv, now);
 			SEQ_printf(m, "  .mono_base:  %lld nsecs\n", (long long)conv->mono_base);
 			SEQ_printf(m, "  .aux_base:   %lld nsecs\n", (long long)conv->aux_base);
-			SEQ_printf(m, "  .mono_mult:  %u\n", conv->mono_mult);
-			SEQ_printf(m, "  .aux_mult:   %u\n", conv->aux_mult);
+			SEQ_printf(m, "  .mono_to_aux:%u\n", conv->mono_to_aux_conv_mult);
+			SEQ_printf(m, "  .aux_to_mono:%u\n", conv->aux_to_mono_conv_mult);
 		} else {
 			basenow = KTIME_MAX;
 		}

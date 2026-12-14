@@ -173,14 +173,8 @@ void tk_aux_capture_mono_conv(struct tk_aux_mono_conv *conv,
 	conv->mono_base = mono_now;
 	conv->aux_base = aux_now;
 
-	if (mono_mult != conv->mono_mult || aux_mult != conv->aux_mult) {
-		conv->mono_to_aux_conv_mult = div_u64(tk_aux_mono_shifted(aux_mult), mono_mult);
-		conv->aux_to_mono_conv_mult = DIV_U64_ROUND_UP(tk_aux_mono_shifted(mono_mult),
-							       aux_mult);
-
-		conv->mono_mult = mono_mult;
-		conv->aux_mult = aux_mult;
-	}
+	conv->mono_to_aux_conv_mult = div_u64(tk_aux_mono_shifted(aux_mult), mono_mult);
+	conv->aux_to_mono_conv_mult = DIV_U64_ROUND_UP(tk_aux_mono_shifted(mono_mult), aux_mult);
 }
 EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(tk_aux_capture_mono_conv);
 

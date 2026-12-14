@@ -12,8 +12,6 @@
  * struct tk_aux_mono_conv - Conversion parameters between CLOCK_AUX and CLOCK_MONOTONIC
  * @mono_base:			Timestamp of CLOCK_MONOTONIC when the parameters were captured.
  * @aux_base:			Timestamp of CLOCK_AUX when the parameters were captured.
- * @mono_mult:			Clocksource multiplicator of CLOCK_MONOTONIC.
- * @aux_mult:			Clocksource multiplicator of CLOCK_AUX.
  * @mono_to_aux_conv_mult:	CLOCK_MONOTONIC to CLOCK_AUX conversion multiplicator.
  *				Use together with %TK_AUX_MONO_CONV_SHIFT.
  * @aux_to_mono_conv_mult:	Inverse of @mono_to_aux_conv_mult.
@@ -23,8 +21,6 @@
 struct tk_aux_mono_conv {
 	ktime_t mono_base;
 	ktime_t aux_base;
-	u32     mono_mult;
-	u32     aux_mult;
 	u32	mono_to_aux_conv_mult;
 	u32	aux_to_mono_conv_mult;
 };
@@ -49,9 +45,5 @@ struct tk_clock_offsets {
 	struct tk_aux_mono_conv	conv_aux[__TK_POSSIBLE_AUX_CLOCKS]
 		__aligned(IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS) ? SMP_CACHE_BYTES : 1);
 };
-
-/* Avoid unnecessarily impacted cachelines. */
-static_assert(SMP_CACHE_BYTES % sizeof(struct tk_aux_mono_conv) == 0 ||
-	      sizeof(struct tk_aux_mono_conv) % SMP_CACHE_BYTES == 0);
 
 #endif /* _LINUX_TIMEKEEPING_TYPES_H */
