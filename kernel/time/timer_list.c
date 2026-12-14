@@ -95,27 +95,51 @@ next_one:
 	raw_spin_unlock_irqrestore(&base->cpu_base->lock, flags);
 }
 
-static void
-print_base(struct seq_file *m, struct hrtimer_clock_base *base, ktime_t now)
+static ktime_t base_offset(clockid_t clockid, const struct tk_clock_offsets *offsets)
 {
+	switch (clockid) {
+	case CLOCK_MONOTONIC:
+		return 0;
+	case CLOCK_REALTIME:
+		return offsets->offs_real;
+	case CLOCK_BOOTTIME:
+		return offsets->offs_boot;
+	case CLOCK_TAI:
+		return offsets->offs_tai;
+	default:
+		WARN_ON_ONCE(1);
+		return 0;
+	}
+}
+
+static void
+print_base(struct seq_file *m, const struct tk_clock_offsets *offsets,
+	   struct hrtimer_clock_base *base, ktime_t now)
+{
+	ktime_t offset = base_offset(base->clockid, offsets);
+
 	SEQ_printf(m, "  .base:       %p\n", base);
 	SEQ_printf(m, "  .index:      %d\n", base->index);
 
 	SEQ_printf(m, "  .resolution: %u nsecs\n", hrtimer_resolution);
-	SEQ_printf(m, "  .offset:     %lld nsecs\n", (long long)*base->offset);
+	SEQ_printf(m, "  .offset:     %lld nsecs\n", (long long)offset);
 	SEQ_printf(m,   "active timers:\n");
-	print_active_timers(m, base, ktime_add(now, *base->offset));
+	print_active_timers(m, base, ktime_add(now, offset));
 }
 
 static void print_cpu(struct seq_file *m, int cpu, ktime_t now)
 {
 	struct hrtimer_cpu_base *cpu_base = &per_cpu(hrtimer_bases, cpu);
+	struct tk_clock_offsets offsets;
 	int i;
+
+	scoped_guard(raw_spinlock_irq, &cpu_base->lock)
+		offsets = cpu_base->tk_offsets;
 
 	SEQ_printf(m, "cpu: %d\n", cpu);
 	for (i = 0; i < HRTIMER_MAX_CLOCK_BASES; i++) {
 		SEQ_printf(m, " clock %d:\n", i);
-		print_base(m, cpu_base->clock_base + i, now);
+		print_base(m, &offsets, cpu_base->clock_base + i, now);
 	}
 
 #define DIAG_READ(x) data_race(READ_ONCE(x))
