@@ -78,8 +78,8 @@ def print_base(offsets, base):
                 conv = base['aux_mono_conv']
                 text += " .mono_base:  {} nsecs\n".format(conv['mono_base'])
                 text += " .aux_base:   {} nsecs\n".format(conv['aux_base'])
-                text += " .mono_mult:  {}\n".format(conv['mono_mult'])
-                text += " .aux_mut:    {}\n".format(conv['aux_mult'])
+                text += " .mono_to_aux:{}\n".format(conv['mono_to_aux_conv_mult'])
+                text += " .aux_to_mono:{}\n".format(conv['aux_to_mono_conv_mult'])
         else:
             text += " .offset:     {} nsecs\n".format(base['offset'].dereference())
 
