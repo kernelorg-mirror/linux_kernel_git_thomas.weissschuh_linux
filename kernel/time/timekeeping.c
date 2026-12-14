@@ -158,9 +158,9 @@ static inline clockid_t tkid_to_clockid(enum timekeeper_ids tk_id);
 #define TK_AUX_MONO_CONV_REFRESH_PERIOD_NS	(TK_AUX_MONO_CONV_MAX_DELTA_NS / 2)
 #define TK_AUX_UPDATE_DEVIATION_THRESHOLD_NS	25
 
-static inline u32 tk_aux_calc_conv_mult(u32 this_mult, u32 other_mult)
+static __always_inline u64 tk_aux_mono_shifted(u64 val)
 {
-	return div_u64(((u64)1 << TK_AUX_MONO_CONV_SHIFT) * other_mult, this_mult);
+	return val << TK_AUX_MONO_CONV_SHIFT;
 }
 
 #if !IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS_KUNIT_TEST)
@@ -174,8 +174,9 @@ void tk_aux_capture_mono_conv(struct tk_aux_mono_conv *conv,
 	conv->aux_base = aux_now;
 
 	if (mono_mult != conv->mono_mult || aux_mult != conv->aux_mult) {
-		conv->aux_to_mono_conv_mult = tk_aux_calc_conv_mult(aux_mult, mono_mult);
-		conv->mono_to_aux_conv_mult = tk_aux_calc_conv_mult(mono_mult, aux_mult);
+		conv->mono_to_aux_conv_mult = div_u64(tk_aux_mono_shifted(aux_mult), mono_mult);
+		conv->aux_to_mono_conv_mult = DIV_U64_ROUND_UP(tk_aux_mono_shifted(mono_mult),
+							       aux_mult);
 
 		conv->mono_mult = mono_mult;
 		conv->aux_mult = aux_mult;
@@ -192,17 +193,11 @@ u64 tk_aux_mono_conv_mul_shr_ns(u64 delta, u32 conv_mult)
 }
 
 static __always_inline
-ktime_t tk_aux_mono_conv_mul_shr_ktime(ktime_t delta, u32 conv_mult)
+u64 tk_aux_mono_conv_mul_shr_ns_round_up(u64 delta, u32 conv_mult)
 {
-	if (delta >= 0)
-		return tk_aux_mono_conv_mul_shr_ns(delta, conv_mult);
+	lockdep_assert_once(delta <= TK_AUX_MONO_CONV_MAX_DELTA_NS);
 
-	/*
-	 * The converted time is expected to be rounded down due to the scaled math.
-	 * Due to the negation, a rounded down value will now be effectively rounded up.
-	 * Correct for this by adjusting delta.
-	 */
-	return -tk_aux_mono_conv_mul_shr_ns(-delta - 1, conv_mult) - 1;
+	return round_up(delta * conv_mult, tk_aux_mono_shifted(1)) >> TK_AUX_MONO_CONV_SHIFT;
 }
 
 /**
@@ -225,7 +220,12 @@ ktime_t ktime_mono_to_aux(const struct tk_aux_mono_conv *c, ktime_t mono)
 	lockdep_assert_once(mono_delta >= -TK_AUX_MONO_CONV_MAX_DELTA_NS);
 	lockdep_assert_once(mono_delta <= TK_AUX_MONO_CONV_MAX_DELTA_NS);
 
-	aux_delta = tk_aux_mono_conv_mul_shr_ktime(mono_delta, c->mono_to_aux_conv_mult);
+	if (mono_delta >= 0) {
+		aux_delta = tk_aux_mono_conv_mul_shr_ns(mono_delta, c->mono_to_aux_conv_mult);
+	} else {
+		aux_delta = -tk_aux_mono_conv_mul_shr_ns_round_up(-mono_delta,
+								  c->mono_to_aux_conv_mult);
+	}
 
 	return ktime_add(c->aux_base, aux_delta);
 }
@@ -262,7 +262,12 @@ ktime_t ktime_aux_to_mono(const struct tk_aux_mono_conv *c, ktime_t aux)
 	 */
 	aux_delta = clamp(aux_delta, -TK_AUX_MONO_CONV_MAX_DELTA_NS, TK_AUX_MONO_CONV_MAX_DELTA_NS);
 
-	mono_delta = tk_aux_mono_conv_mul_shr_ktime(aux_delta, c->aux_to_mono_conv_mult);
+	if (aux_delta >= 0) {
+		mono_delta = tk_aux_mono_conv_mul_shr_ns_round_up(aux_delta,
+								  c->aux_to_mono_conv_mult);
+	} else {
+		mono_delta = -tk_aux_mono_conv_mul_shr_ns(-aux_delta, c->aux_to_mono_conv_mult);
+	}
 
 	return ktime_add(c->mono_base, mono_delta);
 }
