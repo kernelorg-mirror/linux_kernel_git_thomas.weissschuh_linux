@@ -157,14 +157,20 @@ static void mono_conv(struct kunit *test)
 
 		if (abs(mono - conv.mono_base) <= TK_AUX_MONO_CONV_MAX_DELTA_NS) {
 			converted_aux = ktime_mono_to_aux(&conv, mono);
-			AUX_MONO_CONV_EXPECT_CLOSE(test, converted_aux, aux);
+			if (params->speed_difference_percentage == 0)
+				KUNIT_EXPECT_EQ(test, converted_aux, aux);
+			else
+				AUX_MONO_CONV_EXPECT_CLOSE(test, converted_aux, aux);
 		} else {
 			/* Larger values are illegal to pass. */
 		}
 
 		converted_mono = ktime_aux_to_mono(&conv, aux);
 		if (abs(aux - conv.aux_base) <= TK_AUX_MONO_CONV_MAX_DELTA_NS) {
-			AUX_MONO_CONV_EXPECT_CLOSE(test, converted_mono, mono);
+			if (params->speed_difference_percentage == 0)
+				KUNIT_EXPECT_EQ(test, converted_mono, mono);
+			else
+				AUX_MONO_CONV_EXPECT_CLOSE(test, converted_mono, mono);
 		} else {
 			/* Large values are clamped. */
 			expected_mono = TK_AUX_MONO_CONV_MAX_DELTA_NS;
