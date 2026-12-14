@@ -161,6 +161,12 @@ static void mono_conv(struct kunit *test)
 				KUNIT_EXPECT_EQ(test, converted_aux, aux);
 			else
 				AUX_MONO_CONV_EXPECT_CLOSE(test, converted_aux, aux);
+
+			/* ktime_mono_to_aux() rounds down. */
+			KUNIT_EXPECT_LE(test, ktime_mono_to_aux(&conv, mono), aux);
+			/* ktime_aux_to_mono() rounds up. */
+			KUNIT_EXPECT_GE(test, ktime_aux_to_mono(&conv, aux), mono);
+
 		} else {
 			/* Larger values are illegal to pass. */
 		}
