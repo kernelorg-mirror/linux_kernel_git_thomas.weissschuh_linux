@@ -356,6 +356,31 @@ static void tk_aux_update_core_mono_conv(struct timekeeper *aux_tk, bool clock_w
 	aux_tk->mult_was_set_seq = core_tk->mult_was_set_seq;
 }
 
+static u64 tk_aux_remaining_validity(const struct timekeeper *core_tk,
+				     const struct tk_aux_mono_conv *conv)
+{
+	ktime_t max_allowed_conv_age, conv_age, remaining;
+
+	/* Conversion factor age after which the errors can exceed the threshold. */
+	max_allowed_conv_age = TK_AUX_UPDATE_DEVIATION_THRESHOLD_NS << TK_AUX_MONO_CONV_SHIFT;
+
+	conv_age = ktime_sub(core_tk->tkr_mono.base, conv->mono_base);
+	remaining = ktime_sub(max_allowed_conv_age, conv_age);
+	lockdep_assert_once(remaining >= 0);
+
+	return remaining;
+}
+
+static u64 tk_aux_max_deferment(const struct timekeeper *core_tk, u64 ret)
+{
+	unsigned int id;
+
+	for_each_set_bit(id, tk_offsets.conv_aux_valid, MAX_AUX_CLOCKS)
+		ret = min(ret, tk_aux_remaining_validity(core_tk, &tk_offsets.conv_aux[id]));
+
+	return ret;
+}
+
 #else
 static inline bool tk_get_aux_ts64(unsigned int tkid, struct timespec64 *ts)
 {
@@ -369,6 +394,11 @@ static inline struct tk_data *aux_get_tk_data(clockid_t id)
 
 static inline void tk_aux_update_core_mono_conv(const struct timekeeper *tk, bool clock_was_set)
 {
+}
+
+static inline u64 tk_aux_max_deferment(const struct timekeeper *core_tk, u64 ret)
+{
+	return ret;
 }
 #endif
 
@@ -2381,6 +2411,8 @@ u64 timekeeping_max_deferment(void)
 
 			ret = min_t(u64, ret, max_t(u64, remaining, TICK_NSEC));
 		}
+
+		ret = tk_aux_max_deferment(tk, ret);
 
 	} while (read_seqcount_retry(&tk_core.seq, seq));
 
