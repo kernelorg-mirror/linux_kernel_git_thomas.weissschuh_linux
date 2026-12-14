@@ -451,10 +451,12 @@ static struct tk_fast tk_fast_raw  ____cacheline_aligned = {
 static __init void tk_aux_setup(void);
 static void tk_aux_update_clocksource(void);
 static void tk_aux_advance(void);
+static void tk_aux_resume(void);
 #else
 static inline void tk_aux_setup(void) { }
 static inline void tk_aux_update_clocksource(void) { }
 static inline void tk_aux_advance(void) { }
+static inline void tk_aux_resume(void) { }
 #endif
 
 unsigned long timekeeper_lock_irqsave(void)
@@ -2647,6 +2649,7 @@ void timekeeping_resume(void)
 	tks->err_drain = 0;
 	timekeeping_suspended = 0;
 	timekeeping_update_from_shadow(&tk_core, TK_CLOCK_WAS_SET);
+	tk_aux_resume();
 	raw_spin_unlock_irqrestore(&tk_core_lock, flags);
 
 	touch_softlockup_watchdog();
@@ -3693,6 +3696,18 @@ static void tk_aux_advance(void)
 
 		if (timekeeper_is_clock_valid(&aux_tkd->shadow_timekeeper))
 			__timekeeping_advance(aux_tkd, TK_ADV_TICK);
+	}
+}
+
+static void tk_aux_resume(void)
+{
+	lockdep_assert_held(&tk_core_lock);
+
+	for (unsigned int id = TIMEKEEPER_AUX_FIRST; id <= TIMEKEEPER_AUX_LAST; id++) {
+		struct tk_data *aux_tkd = &timekeeper_data[id];
+
+		if (timekeeper_is_clock_valid(&aux_tkd->shadow_timekeeper))
+			tk_aux_update_core_mono_conv(&aux_tkd->timekeeper, true);
 	}
 }
 
