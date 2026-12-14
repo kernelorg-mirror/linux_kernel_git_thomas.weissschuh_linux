@@ -92,6 +92,23 @@
 	static inline long __do_compat_sys##name(__MAP(x,__SC_DECL,__VA_ARGS__))
 #endif /* COMPAT_SYSCALL_DEFINEx */
 
+/*
+ * Do not allow compat syscall definitions without CONFIG_COMPAT.
+ */
+#ifndef CONFIG_COMPAT
+#undef COMPAT_SYSCALL_DEFINE0
+#define COMPAT_SYSCALL_DEFINE0(name) 			\
+	static_assert(IS_ENABLED(CONFIG_COMPAT));	\
+	asmlinkage long compat_sys_##name(void); 	\
+	asmlinkage long compat_sys_##name(void)
+
+#undef COMPAT_SYSCALL_DEFINEx
+#define COMPAT_SYSCALL_DEFINEx(x, name, ...)					\
+	static_assert(IS_ENABLED(CONFIG_COMPAT));				\
+	asmlinkage long compat_sys##name(__MAP(x,__SC_DECL,__VA_ARGS__)); 	\
+	asmlinkage long compat_sys##name(__MAP(x,__SC_DECL,__VA_ARGS__))
+#endif
+
 struct compat_iovec {
 	compat_uptr_t	iov_base;
 	compat_size_t	iov_len;
