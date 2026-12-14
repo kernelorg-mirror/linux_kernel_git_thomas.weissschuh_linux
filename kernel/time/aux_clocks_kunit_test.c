@@ -179,8 +179,26 @@ static void mono_conv(struct kunit *test)
 
 }
 
+static void mono_conv_same_rate(struct kunit *test)
+{
+	struct tk_aux_mono_conv conv = {};
+
+	setup_aux_mono_conv(&conv, 0, 0, 0);
+
+	for (ktime_t t1 = -10000; t1 < 10000; t1++) {
+		ktime_t t2;
+
+		t2 = ktime_mono_to_aux(&conv, t1);
+		KUNIT_ASSERT_EQ(test, t1, t2);
+
+		t2 = ktime_aux_to_mono(&conv, t1);
+		KUNIT_ASSERT_EQ(test, t1, t2);
+	}
+}
+
 static struct kunit_case auxclock_test_cases[] = {
 	KUNIT_CASE_PARAM(mono_conv, mono_conv_gen_params),
+	KUNIT_CASE(mono_conv_same_rate),
 	{}
 };
 
