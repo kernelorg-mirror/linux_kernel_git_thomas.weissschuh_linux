@@ -2641,6 +2641,8 @@ void timekeeping_resume(void)
 	tks->tkr_mono.cycle_last = cycle_now;
 	tks->tkr_raw.cycle_last  = cycle_now;
 
+	tk_aux_advance();
+
 	tks->ntp_error = 0;
 	tks->err_drain = 0;
 	timekeeping_suspended = 0;
