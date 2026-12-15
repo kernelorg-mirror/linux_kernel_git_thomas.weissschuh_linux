@@ -347,26 +347,6 @@ static void tk_aux_update_core_mono_conv(struct timekeeper *aux_tk, bool clock_w
 	write_seqcount_end(&tk_core.seq);
 }
 
-static u64 tk_aux_max_deferment(const struct timekeeper *tk, u64 ret)
-{
-	unsigned int id;
-
-	lockdep_assert_held(&tk_core_lock);
-
-	// FIXME sleep to lower bound of rounding
-	for_each_set_bit(id, tk_offsets.conv_aux_valid, MAX_AUX_CLOCKS) {
-		const struct tk_aux_mono_conv *mono_conv = &tk_offsets.conv_aux[id];
-		ktime_t conv_age;
-
-		conv_age = ktime_sub(tk->tkr_mono.base, mono_conv->mono_base);
-		lockdep_assert(conv_age >= 0 && conv_age <= TK_AUX_MONO_CONV_REFRESH_PERIOD_NS);
-
-		ret = min_t(u64, ret, TK_AUX_MONO_CONV_REFRESH_PERIOD_NS - ktime_to_ns(conv_age));
-	}
-
-	return ret;
-}
-
 #else
 static inline bool tk_get_aux_ts64(unsigned int tkid, struct timespec64 *ts)
 {
@@ -380,11 +360,6 @@ static inline struct tk_data *aux_get_tk_data(clockid_t id)
 
 static inline void tk_aux_update_core_mono_conv(const struct timekeeper *tk, bool clock_was_set)
 {
-}
-
-static inline u64 tk_aux_max_deferment(const struct timekeeper *tk, u64 ret)
-{
-	return ret;
 }
 #endif
 
@@ -2395,8 +2370,6 @@ u64 timekeeping_max_deferment(void)
 
 			ret = min_t(u64, ret, max_t(u64, remaining, TICK_NSEC));
 		}
-
-		ret = tk_aux_max_deferment(tk, ret);
 
 	} while (read_seqcount_retry(&tk_core.seq, seq));
 
