@@ -14,6 +14,13 @@ timerqueue_node_type = utils.CachedType("struct timerqueue_node").get_type()
 hrtimer_type = utils.CachedType("struct hrtimer").get_type()
 
 
+def test_bit(nr, addr):
+    if addr.dereference() & (0x1 << nr):
+        return True
+    else:
+        return False
+
+
 def ktime_get():
     """Returns the current time, but not very accurately
 
@@ -23,6 +30,10 @@ def ktime_get():
     tk_core = gdb.parse_and_eval("&timekeeper_data[TIMEKEEPER_CORE]")
 
     return tk_core['timekeeper']['tkr_mono']['base']
+
+
+def is_aux_clock(clockid):
+    return constants.LX_CLOCK_AUX <= clockid <= constants.LX_CLOCK_AUX_LAST
 
 
 def print_timer(rb_node, idx):
@@ -51,12 +62,27 @@ def print_active_timers(base):
         idx += 1
 
 
-def print_base(base):
+def print_base(offsets, base):
     text = " .base:       {}\n".format(base.address)
     text += " .index:      {}\n".format(base['index'])
 
     text += " .resolution: {} nsecs\n".format(constants.LX_hrtimer_resolution)
-    text += " .offset:     {} nsecs\n".format(base['offset'].dereference())
+
+    clockid = base['clockid']
+    if is_aux_clock(clockid):
+        aux_idx = clockid - constants.LX_CLOCK_AUX
+        enabled = test_bit(aux_idx, offsets['conv_aux_valid'])
+
+        text += " .enabled:    {}\n".format(int(enabled))
+        if enabled:
+            conv = base['aux_mono_conv']
+            text += " .mono_base:  {} nsecs\n".format(conv['mono_base'])
+            text += " .aux_base:   {} nsecs\n".format(conv['aux_base'])
+            text += " .mono_to_aux:{}\n".format(conv['mono_to_aux_conv_mult'])
+            text += " .aux_to_mono:{}\n".format(conv['aux_to_mono_conv_mult'])
+    else:
+        text += " .offset:     {} nsecs\n".format(base['offset'].dereference())
+
     text += "active timers:\n"
     text += "".join([x for x in print_active_timers(base)])
     return text
@@ -71,7 +97,7 @@ def print_cpu(hrtimer_bases, cpu, max_clock_bases):
     text = "cpu: {}\n".format(cpu)
     for i in range(max_clock_bases):
         text += " clock {}:\n".format(i)
-        text += print_base(cpu_base['clock_base'][i])
+        text += print_base(cpu_base['tk_offsets'], cpu_base['clock_base'][i])
 
         if constants.LX_CONFIG_HIGH_RES_TIMERS:
             fmts = [("  .{}   : {} nsecs", 'expires_next'),
