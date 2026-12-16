@@ -3399,6 +3399,11 @@ ktime_t ktime_get_update_offsets_now(struct tk_clock_offsets *tko)
 	return base;
 }
 
+void tk_get_offsets(struct tk_clock_offsets *tko)
+{
+	*tko = tk_offsets;
+}
+
 /*
  * timekeeping_validate_timex - Ensures the timex is ok for use in do_adjtimex
  */

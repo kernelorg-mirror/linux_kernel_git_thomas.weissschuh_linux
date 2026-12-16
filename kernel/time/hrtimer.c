@@ -750,12 +750,13 @@ static ktime_t hrtimer_update_next_event(struct hrtimer_cpu_base *cpu_base)
 	return expires_next;
 }
 
-static inline void hrtimer_update_disabled_bases(struct hrtimer_cpu_base *base)
+static inline void hrtimer_update_disabled_bases(struct hrtimer_cpu_base *base,
+						 const struct tk_clock_offsets *offsets)
 {
 #ifdef CONFIG_POSIX_AUX_CLOCKS
 	unsigned int enabled_bases;
 
-	enabled_bases = base->tk_offsets.conv_aux_valid[0];
+	enabled_bases = offsets->conv_aux_valid[0];
 	enabled_bases = enabled_bases << HRTIMER_BASE_AUX0 |
 			enabled_bases << HRTIMER_BASE_AUX0_SOFT;
 
@@ -770,7 +771,7 @@ static inline ktime_t hrtimer_update_base(struct hrtimer_cpu_base *base)
 	lockdep_assert_held(&base->lock);
 
 	now = ktime_get_update_offsets_now(&base->tk_offsets);
-	hrtimer_update_disabled_bases(base);
+	hrtimer_update_disabled_bases(base, &base->tk_offsets);
 
 	return now;
 }
@@ -2783,6 +2784,7 @@ int hrtimers_prepare_cpu(unsigned int cpu)
 int hrtimers_cpu_starting(unsigned int cpu)
 {
 	struct hrtimer_cpu_base *cpu_base = this_cpu_ptr(&hrtimer_bases);
+	struct tk_clock_offsets offsets;
 
 	/* Clear out any left over state from a CPU down operation */
 	cpu_base->active_bases = 0;
@@ -2794,6 +2796,10 @@ int hrtimers_cpu_starting(unsigned int cpu)
 	cpu_base->softirq_expires_next = KTIME_MAX;
 	cpu_base->softirq_activated = false;
 	cpu_base->online = true;
+
+	/* FIXME: really necessary? */
+	tk_get_offsets(&offsets);
+	hrtimer_update_disabled_bases(cpu_base, &offsets);
 
 	return 0;
 }
