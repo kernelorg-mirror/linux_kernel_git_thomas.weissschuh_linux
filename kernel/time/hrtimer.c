@@ -2618,6 +2618,17 @@ int nanosleep_copyout(struct restart_block *restart, struct timespec64 *ts)
 	return -ERESTART_RESTARTBLOCK;
 }
 
+static inline bool hrtimer_expires_remaining_if_enabled(const struct hrtimer *timer, ktime_t *ret)
+{
+	ktime_t now = hrtimer_cb_get_time(timer);
+
+	if (IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS) && now == KTIME_MAX)
+		return false;
+
+	*ret = ktime_sub(timer->node.expires, now);
+	return true;
+}
+
 static int __sched do_nanosleep(struct hrtimer_sleeper *t, enum hrtimer_mode mode)
 {
 	struct restart_block *restart;
@@ -2646,8 +2657,13 @@ static int __sched do_nanosleep(struct hrtimer_sleeper *t, enum hrtimer_mode mod
 
 	restart = &current->restart_block;
 	if (restart->nanosleep.type != TT_NONE) {
-		ktime_t rem = hrtimer_expires_remaining(&t->timer);
 		struct timespec64 rmt;
+		ktime_t rem;
+
+		if (!hrtimer_expires_remaining_if_enabled(&t->timer, &rem)) {
+			/* Disabled auxiliary clock. */
+			return -ENODEV;
+		}
 
 		if (rem <= 0)
 			return 0;
