@@ -8,6 +8,7 @@
  */
 
 #include <linux/hrtimer.h>
+#include <linux/lockdep.h>
 #include <linux/timekeeper_internal.h>
 #include <linux/vdso_time.h>
 #include <vdso/datapage.h>
@@ -30,6 +31,7 @@ static __always_inline void __arch_sync_vdso_time_data(struct vdso_time_data *vd
 
 static void sync_vdso_time_data(struct vdso_time_data *vdata)
 {
+	lockdep_assert_preemption_disabled();
 	__arch_sync_vdso_time_data(vdata);
 }
 
