@@ -74,5 +74,6 @@ static inline void vdso_time_enable_alarmclock(void)
 #endif
 
 int timekeeping_settimeofday64(const struct timespec64 *ts, const struct timezone *tz);
+void timekeeping_gettimeofday(struct timespec64 *ts, struct timezone *tz);
 
 #endif /* _TIMEKEEPING_INTERNAL_H */
