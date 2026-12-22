@@ -1727,7 +1727,7 @@ bool timekeeping_clocksource_has_base(enum clocksource_ids id)
 }
 EXPORT_SYMBOL_GPL(timekeeping_clocksource_has_base);
 
-static void timekeeping_warp_clock(void);
+static void timekeeping_warp_clock(s32 minuteswest);
 
 static void update_sys_tz(const struct timezone *tz, bool warp)
 {
@@ -1740,7 +1740,7 @@ static void update_sys_tz(const struct timezone *tz, bool warp)
 	if (firsttime) {
 		firsttime = 0;
 		if (warp)
-			timekeeping_warp_clock();
+			timekeeping_warp_clock(sys_tz.tz_minuteswest);
 	}
 }
 
@@ -1890,13 +1890,13 @@ int persistent_clock_is_local;
  * as real UNIX machines always do it. This avoids all headaches about
  * daylight saving times and warping kernel clocks.
  */
-static void timekeeping_warp_clock(void)
+static void timekeeping_warp_clock(s32 minuteswest)
 {
-	if (sys_tz.tz_minuteswest != 0) {
+	if (minuteswest != 0) {
 		struct timespec64 adjust;
 
 		persistent_clock_is_local = 1;
-		adjust.tv_sec = sys_tz.tz_minuteswest * 60;
+		adjust.tv_sec = minuteswest * 60;
 		adjust.tv_nsec = 0;
 		timekeeping_inject_offset(&adjust);
 	}
