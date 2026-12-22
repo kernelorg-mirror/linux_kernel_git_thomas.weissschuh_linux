@@ -369,34 +369,58 @@ __cvdso_clock_gettime32(clockid_t clock, struct old_timespec32 *res)
 }
 #endif /* BUILD_VDSO32 */
 
+static __always_inline bool
+do_gettimeofday(const struct vdso_time_data *vd, struct __kernel_old_timeval *tv, struct timezone *tz)
+{
+	const struct vdso_clock *vc = &vd->hres_coarse;
+	u64 sec, ns;
+	u32 seq;
+
+	/* Allows to compile the high resolution parts out */
+	if (!__arch_vdso_hres_capable())
+		return false;
+
+	if (vdso_is_timens_clock(vc)) {
+		vd = vdso_timens_data(vd);
+		vc = &vd->hres_coarse;
+	}
+
+	do {
+		seq = vdso_read_begin(vc);
+
+		if (likely(tv != NULL)) {
+			if (!vdso_get_timestamp(vd, vc, CLOCK_REALTIME, &sec, &ns))
+				return false;
+		}
+
+		if (unlikely(tz != NULL))
+			*tz = vd->tz;
+
+	} while (vdso_read_retry(vc, seq));
+
+	if (likely(tv != NULL)) {
+		struct __kernel_timespec ts;
+
+		vdso_set_timespec(&ts, sec, ns);
+		tv->tv_sec = ts.tv_sec;
+		tv->tv_usec = (u32)ts.tv_nsec / NSEC_PER_USEC;
+	}
+
+	return true;
+}
+
 static int
 __cvdso_gettimeofday_data(const struct vdso_time_data *vd,
 			  struct __kernel_old_timeval *tv, struct timezone *tz)
 {
-	const struct vdso_clock *vc = &vd->hres_coarse;
-
 #ifndef __NR_gettimeofday
 	BUILD_BUG();
 #endif
 
 	BUILD_BUG_ON(sizeof(tv->tv_sec) != 8 && !IS_ENABLED(CONFIG_COMPAT_32BIT_TIME));
 
-	if (likely(tv != NULL)) {
-		struct __kernel_timespec ts;
-
-		if (!do_hres(vd, vc, CLOCK_REALTIME, &ts))
-			return gettimeofday_fallback(tv, tz);
-
-		tv->tv_sec = ts.tv_sec;
-		tv->tv_usec = (u32)ts.tv_nsec / NSEC_PER_USEC;
-	}
-
-	if (unlikely(tz != NULL)) {
-		if (vdso_is_timens_clock(vc))
-			vd = vdso_timens_data(vd);
-
-		*tz = vd->tz;
-	}
+	if (!do_gettimeofday(vd, tv, tz))
+		return gettimeofday_fallback(tv, tz);
 
 	return 0;
 }
