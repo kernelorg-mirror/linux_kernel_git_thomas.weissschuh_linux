@@ -992,6 +992,35 @@ void ktime_get_real_ts64(struct timespec64 *ts)
 }
 EXPORT_SYMBOL(ktime_get_real_ts64);
 
+#if defined(CONFIG_64BIT) || defined(CONFIG_COMPAT_32BIT_TIME)
+void ktime_gettimeofday(struct timespec64 *ts, struct timezone *tz)
+{
+	struct timekeeper *tk = &tk_core.timekeeper;
+	unsigned int seq;
+	u64 secs, nsecs;
+
+	WARN_ON(timekeeping_suspended);
+
+	do {
+		seq = read_seqcount_begin(&tk_core.seq);
+
+		secs = tk->xtime_sec;
+		nsecs = timekeeping_get_ns(&tk->tkr_mono);
+
+		if (tz)
+			*tz = sys_tz;
+
+	} while (read_seqcount_retry(&tk_core.seq, seq));
+
+	if (ts) {
+		ts->tv_sec = secs;
+		ts->tv_nsec = 0;
+		timespec64_add_ns(ts, nsecs);
+	}
+
+}
+#endif
+
 ktime_t ktime_get(void)
 {
 	struct timekeeper *tk = &tk_core.timekeeper;

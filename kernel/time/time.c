@@ -148,18 +148,23 @@ SYSCALL_DEFINE1(stime32, old_time32_t __user *, tptr)
 SYSCALL_DEFINE2(gettimeofday, struct __kernel_old_timeval __user *, tv,
 		struct timezone __user *, tz)
 {
-	if (likely(tv != NULL)) {
-		struct timespec64 ts;
+	struct timespec64 ts;
+	struct timezone ltz;
 
-		ktime_get_real_ts64(&ts);
+	if (!tv && !tz)
+		return 0;
+
+	ktime_gettimeofday(tv ? &ts : NULL, tz ? &ltz : NULL);
+	if (tv) {
 		if (put_user(ts.tv_sec, &tv->tv_sec) ||
 		    put_user(ts.tv_nsec / 1000, &tv->tv_usec))
 			return -EFAULT;
 	}
-	if (unlikely(tz != NULL)) {
-		if (copy_to_user(tz, &sys_tz, sizeof(sys_tz)))
+	if (tz) {
+		if (copy_to_user(tz, &ltz, sizeof(ltz)))
 			return -EFAULT;
 	}
+
 	return 0;
 }
 #endif /* __WANT_OLD_TIME_TYPE_SYSCALL */
@@ -220,16 +225,20 @@ SYSCALL_DEFINE2(settimeofday, struct __kernel_old_timeval __user *, tv,
 COMPAT_SYSCALL_DEFINE2(gettimeofday, struct old_timeval32 __user *, tv,
 		       struct timezone __user *, tz)
 {
-	if (tv) {
-		struct timespec64 ts;
+	struct timespec64 ts;
+	struct timezone ltz;
 
-		ktime_get_real_ts64(&ts);
+	if (!tv && !tz)
+		return 0;
+
+	ktime_gettimeofday(tv ? &ts : NULL, tz ? &ltz : NULL);
+	if (tv) {
 		if (put_user(ts.tv_sec, &tv->tv_sec) ||
 		    put_user(ts.tv_nsec / 1000, &tv->tv_usec))
 			return -EFAULT;
 	}
 	if (tz) {
-		if (copy_to_user(tz, &sys_tz, sizeof(sys_tz)))
+		if (copy_to_user(tz, &ltz, sizeof(ltz)))
 			return -EFAULT;
 	}
 
