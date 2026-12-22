@@ -149,7 +149,11 @@ void update_vsyscall_tz(void)
 {
 	struct vdso_time_data *vdata = vdso_k_time_data;
 
+	vdso_write_begin_clock(&vdata->hres_coarse);
+
 	vdata->tz = sys_tz;
+
+	vdso_write_end_clock(&vdata->hres_coarse);
 
 	sync_vdso_time_data(vdata);
 }
