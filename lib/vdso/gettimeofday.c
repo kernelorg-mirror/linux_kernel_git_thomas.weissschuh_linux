@@ -134,6 +134,8 @@ bool vdso_get_timestamp(const struct vdso_time_data *vd, const struct vdso_clock
 	const struct vdso_timestamp *vdso_ts = &vc->basetime[clkidx];
 	u64 cycles;
 
+	BUILD_BUG_ON(!__arch_vdso_hres_capable());
+
 	if (unlikely(!vdso_clocksource_ok(vc)))
 		return false;
 
