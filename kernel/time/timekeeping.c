@@ -1787,21 +1787,52 @@ bool timekeeping_clocksource_has_base(enum clocksource_ids id)
 }
 EXPORT_SYMBOL_GPL(timekeeping_clocksource_has_base);
 
+static void timekeeping_warp_clock(void);
+
+static void update_sys_tz(const struct timezone *tz, bool warp)
+{
+	static int firsttime = 1;
+
+	lockdep_assert_held(&tk_core.lock);
+
+	sys_tz = *tz;
+	update_vsyscall_tz();
+	if (firsttime) {
+		firsttime = 0;
+		if (warp)
+			timekeeping_warp_clock();
+	}
+}
+
 /**
- * do_settimeofday64 - Sets the time of day.
+ * timekeeping_settimeofday64 - Sets the time of day.
  * @ts:     pointer to the timespec64 variable containing the new time
+ * @tz:     pointer to the new timezone
  *
  * Sets the time of day to the new time and update NTP and notify hrtimers
  */
-int do_settimeofday64(const struct timespec64 *ts)
+int timekeeping_settimeofday64(const struct timespec64 *ts, const struct timezone *tz)
 {
 	struct timespec64 ts_delta, xt;
 
-	if (!timespec64_valid_settod(ts))
+	if (!ts && !tz)
+		return 0;
+
+	if (ts && !timespec64_valid_settod(ts))
 		return -EINVAL;
+
+	/* Verify we're within the +-15 hrs range */
+	if (tz && (tz->tz_minuteswest > 15*60 || tz->tz_minuteswest < -15*60))
+			return -EINVAL;
 
 	scoped_guard (raw_spinlock_irqsave, &tk_core.lock) {
 		struct timekeeper *tks = &tk_core.shadow_timekeeper;
+
+		if (tz)
+			update_sys_tz(tz, /* warp= */!ts);
+
+		if (!ts)
+			break;
 
 		timekeeping_forward_now(tks);
 
@@ -1821,9 +1852,17 @@ int do_settimeofday64(const struct timespec64 *ts)
 	/* Signal hrtimers about time change */
 	clock_was_set(CLOCK_SET_WALL);
 
-	audit_tk_injoffset(ts_delta);
-	add_device_randomness(ts, sizeof(*ts));
+	if (ts) {
+		audit_tk_injoffset(ts_delta);
+		add_device_randomness(ts, sizeof(*ts));
+	}
+
 	return 0;
+}
+
+int do_settimeofday64(const struct timespec64 *ts)
+{
+	return timekeeping_settimeofday64(ts, NULL);
 }
 EXPORT_SYMBOL(do_settimeofday64);
 
@@ -1877,19 +1916,6 @@ static int __timekeeping_inject_offset(struct tk_data *tkd, const struct timespe
 	return 0;
 }
 
-static int timekeeping_inject_offset(const struct timespec64 *ts)
-{
-	int ret;
-
-	scoped_guard (raw_spinlock_irqsave, &tk_core.lock)
-		ret = __timekeeping_inject_offset(&tk_core, ts);
-
-	/* Signal hrtimers about time change */
-	if (!ret)
-		clock_was_set(CLOCK_SET_WALL);
-	return ret;
-}
-
 /*
  * Indicates if there is an offset between the system clock and the hardware
  * clock/persistent clock/rtc.
@@ -1912,15 +1938,17 @@ int persistent_clock_is_local;
  * as real UNIX machines always do it. This avoids all headaches about
  * daylight saving times and warping kernel clocks.
  */
-void timekeeping_warp_clock(void)
+static void timekeeping_warp_clock(void)
 {
+	lockdep_assert_held(&tk_core.lock);
+
 	if (sys_tz.tz_minuteswest != 0) {
 		struct timespec64 adjust;
 
 		persistent_clock_is_local = 1;
 		adjust.tv_sec = sys_tz.tz_minuteswest * 60;
 		adjust.tv_nsec = 0;
-		timekeeping_inject_offset(&adjust);
+		__timekeeping_inject_offset(&tk_core, &adjust);
 	}
 }
 
