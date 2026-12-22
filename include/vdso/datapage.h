@@ -112,8 +112,7 @@ struct vdso_clock {
  * @hres_coarse:	high and coarse resolution clocksource related data
  * @raw:		raw clocksource related data
  * @aux_clock_data:	auxiliary clocksource related data (array)
- * @tz_minuteswest:	minutes west of Greenwich
- * @tz_dsttime:		type of DST correction
+ * @tz:			timezone
  * @hrtimer_res:	hrtimer resolution
  * @alarmclock_mask:	Mask to enable alarmclock readout at runtime
  *
@@ -131,8 +130,7 @@ struct vdso_time_data {
 	struct vdso_clock		raw;
 	struct vdso_clock		aux_clock_data[MAX_AUX_CLOCKS];
 
-	s32				tz_minuteswest;
-	s32				tz_dsttime;
+	struct timezone			tz;
 	u32				hrtimer_res;
 	u32				alarmclock_mask;
 } ____cacheline_aligned;
