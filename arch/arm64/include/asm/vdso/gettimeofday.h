@@ -72,7 +72,8 @@ int clock_getres_fallback(clockid_t _clkid, struct __kernel_timespec *_ts)
 }
 
 static __always_inline u64 __arch_get_hw_counter(s32 clock_mode,
-						 const struct vdso_time_data *vd)
+						 const struct vdso_time_data *vd,
+						 const void *vvar_base)
 {
 	/*
 	 * Core checks for mode already, so this raced against a concurrent

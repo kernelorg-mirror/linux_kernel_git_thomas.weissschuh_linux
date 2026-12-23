@@ -128,7 +128,7 @@ static __always_inline void vdso_set_timespec(struct __kernel_timespec *ts, u64 
 }
 
 static __always_inline
-bool vdso_get_timestamp(const struct vdso_time_data *vd, const struct vdso_clock *vc,
+bool vdso_get_timestamp(const struct vdso_time_data *vd, const void *vvar_base, const struct vdso_clock *vc,
 			unsigned int clkidx, u64 *sec, u64 *ns)
 {
 	const struct vdso_timestamp *vdso_ts = &vc->basetime[clkidx];
@@ -137,7 +137,7 @@ bool vdso_get_timestamp(const struct vdso_time_data *vd, const struct vdso_clock
 	if (unlikely(!vdso_clocksource_ok(vc)))
 		return false;
 
-	cycles = __arch_get_hw_counter(vc->clock_mode, vd);
+	cycles = __arch_get_hw_counter(vc->clock_mode, vd, vvar_base);
 	if (unlikely(!vdso_cycles_ok(cycles)))
 		return false;
 
@@ -173,7 +173,7 @@ bool do_hres_timens(const struct vdso_time_data *vdns, const struct vdso_clock *
 	do {
 		seq = vdso_read_begin(vc);
 
-		if (!vdso_get_timestamp(vd, vc, clk, &sec, &ns))
+		if (!vdso_get_timestamp(vd, vdns, vc, clk, &sec, &ns))
 			return false;
 	} while (vdso_read_retry(vc, seq));
 
@@ -201,7 +201,7 @@ bool do_hres(const struct vdso_time_data *vd, const struct vdso_clock *vc,
 		if (vdso_read_begin_timens(vc, &seq))
 			return do_hres_timens(vd, vc, clk, ts);
 
-		if (!vdso_get_timestamp(vd, vc, clk, &sec, &ns))
+		if (!vdso_get_timestamp(vd, vd, vc, clk, &sec, &ns))
 			return false;
 	} while (vdso_read_retry(vc, seq));
 
@@ -260,6 +260,7 @@ bool do_coarse(const struct vdso_time_data *vd, const struct vdso_clock *vc,
 static __always_inline
 bool do_aux(const struct vdso_time_data *vd, clockid_t clock, struct __kernel_timespec *ts)
 {
+	const u8 *vvar_base = (const u8 *)vd;
 	const struct vdso_clock *vc;
 	u32 seq, idx;
 	u64 sec, ns;
@@ -281,7 +282,7 @@ bool do_aux(const struct vdso_time_data *vd, clockid_t clock, struct __kernel_ti
 		if (vc->clock_mode == VDSO_CLOCKMODE_NONE)
 			return false;
 
-		if (!vdso_get_timestamp(vd, vc, VDSO_BASE_AUX, &sec, &ns))
+		if (!vdso_get_timestamp(vd, vvar_base, vc, VDSO_BASE_AUX, &sec, &ns))
 			return false;
 	} while (vdso_read_retry(vc, seq));
 

@@ -14,7 +14,8 @@
 #include <linux/compiler.h>
 
 
-static inline u64 __arch_get_hw_counter(s32 clock_mode, const struct vdso_time_data *vd)
+static inline u64 __arch_get_hw_counter(s32 clock_mode, const struct vdso_time_data *vd,
+					const void *vvar_base)
 {
 	return get_tod_clock() - vd->arch_data.tod_delta;
 }

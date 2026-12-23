@@ -70,7 +70,8 @@ static __always_inline u64 vread_tick_stick(void)
 }
 #endif
 
-static __always_inline u64 __arch_get_hw_counter(s32 clock_mode, const struct vdso_time_data *vd)
+static __always_inline u64 __arch_get_hw_counter(s32 clock_mode, const struct vdso_time_data *vd,
+						 const void *vvar_base)
 {
 	if (likely(clock_mode == VDSO_CLOCKMODE_STICK))
 		return vread_tick_stick();

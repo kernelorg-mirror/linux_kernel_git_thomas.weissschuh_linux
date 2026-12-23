@@ -107,7 +107,8 @@ int clock_getres32_fallback(clockid_t _clkid, struct old_timespec32 *_ts)
 }
 
 static __always_inline u64 __arch_get_hw_counter(s32 clock_mode,
-						 const struct vdso_time_data *vd)
+						 const struct vdso_time_data *vd,
+						 const void *vvar_base)
 {
 	u64 res;
 
