@@ -28,6 +28,11 @@ static __always_inline void __arch_sync_vdso_time_data(struct vdso_time_data *vd
 }
 #endif /* __arch_sync_vdso_time_data */
 
+static void sync_vdso_time_data(struct vdso_time_data *vdata)
+{
+	__arch_sync_vdso_time_data(vdata);
+}
+
 static inline void fill_clock_configuration(struct vdso_clock *vc, const struct tk_read_base *base)
 {
 	vc->cycle_last	= base->cycle_last;
@@ -135,7 +140,7 @@ void update_vsyscall(struct timekeeper *tk)
 
 	vdso_write_end(vdata);
 
-	__arch_sync_vdso_time_data(vdata);
+	sync_vdso_time_data(vdata);
 }
 
 void update_vsyscall_tz(void)
@@ -144,7 +149,7 @@ void update_vsyscall_tz(void)
 
 	vdata->tz = sys_tz;
 
-	__arch_sync_vdso_time_data(vdata);
+	sync_vdso_time_data(vdata);
 }
 
 #ifdef CONFIG_RTC_CLASS
@@ -156,7 +161,7 @@ void vdso_time_enable_alarmclock(void)
 
 	WRITE_ONCE(vdata->alarmclock_mask, VDSO_ALARM);
 
-	__arch_sync_vdso_time_data(vdata);
+	sync_vdso_time_data(vdata);
 }
 #endif
 
@@ -196,7 +201,7 @@ void vdso_time_update_aux(struct timekeeper *tk)
 
 	vdso_write_end_clock(vc);
 
-	__arch_sync_vdso_time_data(vdata);
+	sync_vdso_time_data(vdata);
 }
 #endif
 
@@ -234,6 +239,6 @@ void vdso_time_update_end(unsigned long flags)
 	struct vdso_time_data *vdata = vdso_k_time_data;
 
 	vdso_write_end(vdata);
-	__arch_sync_vdso_time_data(vdata);
+	sync_vdso_time_data(vdata);
 	timekeeper_unlock_irqrestore(flags);
 }
