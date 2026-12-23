@@ -65,9 +65,9 @@ static inline const struct vdso_time_data *get_vdso_time_data(void)
 
 #ifdef CONFIG_CLKSRC_MIPS_GIC
 
-static inline void __iomem *get_gic(const struct vdso_time_data *data)
+static inline void __iomem *get_gic(const u8 *vvar_base)
 {
-	return (void __iomem *)((unsigned long)data & PAGE_MASK) - PAGE_SIZE;
+	return (void __iomem *)((unsigned long)vvar_base & PAGE_MASK) - PAGE_SIZE;
 }
 
 #endif /* CONFIG_CLKSRC_MIPS_GIC */

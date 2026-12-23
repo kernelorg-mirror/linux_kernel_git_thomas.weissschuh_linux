@@ -166,9 +166,9 @@ static __always_inline u64 read_r4k_count(void)
 
 #ifdef CONFIG_CLKSRC_MIPS_GIC
 
-static __always_inline u64 read_gic_count(const struct vdso_time_data *data)
+static __always_inline u64 read_gic_count(const u8 *vvar_base)
 {
-	void __iomem *gic = get_gic(data);
+	void __iomem *gic = get_gic(vvar_base);
 	u32 hi, hi2, lo;
 
 	do {
@@ -192,7 +192,7 @@ static __always_inline u64 __arch_get_hw_counter(s32 clock_mode,
 #endif
 #ifdef CONFIG_CLKSRC_MIPS_GIC
 	if (clock_mode == VDSO_CLOCKMODE_GIC)
-		return read_gic_count(vd);
+		return read_gic_count(vvar_base);
 #endif
 	/*
 	 * Core checks mode already. So this raced against a concurrent
