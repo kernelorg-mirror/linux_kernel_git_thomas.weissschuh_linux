@@ -17,8 +17,9 @@
 #include <linux/ptrace.h>
 #include <linux/vdso_datastore.h>
 
+#include <vdso/datapage.h>
+
 #include <asm/pvclock.h>
-#include <asm/vgtod.h>
 #include <asm/proto.h>
 #include <asm/vdso.h>
 #include <asm/tlb.h>

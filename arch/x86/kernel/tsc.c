@@ -20,7 +20,6 @@
 #include <asm/cpuid/api.h>
 #include <asm/hpet.h>
 #include <asm/timer.h>
-#include <asm/vgtod.h>
 #include <asm/time.h>
 #include <asm/delay.h>
 #include <asm/hypervisor.h>
@@ -34,6 +33,7 @@
 #include <asm/topology.h>
 #include <asm/uv/uv.h>
 #include <asm/sev.h>
+#include <asm/clocksource.h>
 
 unsigned int __read_mostly cpu_khz;	/* TSC clocks / usec, not used here */
 EXPORT_SYMBOL(cpu_khz);

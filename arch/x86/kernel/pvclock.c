@@ -14,7 +14,6 @@
 
 #include <asm/fixmap.h>
 #include <asm/pvclock.h>
-#include <asm/vgtod.h>
 
 static u8 valid_flags __read_mostly = 0;
 static struct pvclock_vsyscall_time_info *pvti_cpu0_va __read_mostly;
