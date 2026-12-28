@@ -184,6 +184,12 @@ if [ -n "${CROSS}" ]; then
     OBJCOPY="${CROSS}objcopy"
     OBJDUMP="${CROSS}objdump"
     STRINGS="${CROSS}strings"
+else
+    LD="${LD:-ld}"
+    NM="${NM:-nm}"
+    OBJCOPY="${OBJCOPY:-objcopy}"
+    OBJDUMP="${OBJDUMP:-objdump}"
+    STRINGS="${STRINGS:-strings}"
 fi
 
 if [ -n "$dts" ]; then
