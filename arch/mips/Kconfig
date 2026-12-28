@@ -3199,7 +3199,7 @@ endmenu
 config MIPS_EXTERNAL_TIMER
 	bool
 
-config MIPS_GENERIC_GETTIMEOFDAY
+config MIPS_VDSO_GETTIMEOFDAY
 	def_bool y
 	select VDSO_GETTIMEOFDAY
 	depends on CSRC_R4K || CLKSRC_MIPS_GIC
