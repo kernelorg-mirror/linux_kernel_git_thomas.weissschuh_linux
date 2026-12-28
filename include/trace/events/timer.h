@@ -437,16 +437,13 @@ TRACE_EVENT(itimer_expire,
 		tick_dep_name(SCHED)			\
 		tick_dep_name(CLOCK_UNSTABLE)		\
 		tick_dep_name(RCU)			\
-		tick_dep_name_end(RCU_EXP)
+		tick_dep_name(RCU_EXP)
 
 #undef tick_dep_name
 #undef tick_dep_mask_name
-#undef tick_dep_name_end
 
 /* The MASK will convert to their bits and they need to be processed too */
 #define tick_dep_name(sdep) TRACE_DEFINE_ENUM(TICK_DEP_BIT_##sdep); \
-	TRACE_DEFINE_ENUM(TICK_DEP_MASK_##sdep);
-#define tick_dep_name_end(sdep)  TRACE_DEFINE_ENUM(TICK_DEP_BIT_##sdep); \
 	TRACE_DEFINE_ENUM(TICK_DEP_MASK_##sdep);
 /* NONE only has a mask defined for it */
 #define tick_dep_mask_name(sdep) TRACE_DEFINE_ENUM(TICK_DEP_MASK_##sdep);
@@ -455,11 +452,9 @@ TICK_DEP_NAMES
 
 #undef tick_dep_name
 #undef tick_dep_mask_name
-#undef tick_dep_name_end
 
 #define tick_dep_name(sdep) { TICK_DEP_MASK_##sdep, #sdep },
 #define tick_dep_mask_name(sdep) { TICK_DEP_MASK_##sdep, #sdep },
-#define tick_dep_name_end(sdep) { TICK_DEP_MASK_##sdep, #sdep }
 
 TRACE_DEFINE_SYM_LIST(tick_dep_name, TICK_DEP_NAMES);
 #define show_tick_dep_name(_val)	__print_sym(_val, tick_dep_name)
