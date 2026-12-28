@@ -61,7 +61,7 @@ VERSION
 	LINUX_5.10 {
 	global:
 		__vdso_getcpu;
-#ifdef CONFIG_GENERIC_GETTIMEOFDAY
+#ifdef CONFIG_VDSO_GETTIMEOFDAY
 		__vdso_clock_getres;
 		__vdso_clock_gettime;
 		__vdso_gettimeofday;

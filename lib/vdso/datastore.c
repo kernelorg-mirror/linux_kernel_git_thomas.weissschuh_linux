@@ -10,12 +10,12 @@
 
 static u8 vdso_initdata[VDSO_NR_PAGES * PAGE_SIZE] __aligned(PAGE_SIZE) __initdata = {};
 
-#ifdef CONFIG_GENERIC_GETTIMEOFDAY
+#ifdef CONFIG_VDSO_GETTIMEOFDAY
 struct vdso_time_data *vdso_k_time_data __ro_after_init =
 	(void *)&vdso_initdata[VDSO_TIME_PAGE_OFFSET * PAGE_SIZE];
 
 static_assert(sizeof(struct vdso_time_data) <= PAGE_SIZE);
-#endif /* CONFIG_GENERIC_GETTIMEOFDAY */
+#endif /* CONFIG_VDSO_GETTIMEOFDAY */
 
 #ifdef CONFIG_VDSO_GETRANDOM
 struct vdso_rng_data *vdso_k_rng_data __ro_after_init =
@@ -53,7 +53,7 @@ void __init vdso_setup_data_pages(void)
 	/* Move the data already written by other subsystems to the new pages */
 	memcpy(page_address(vdso_data_pages), vdso_initdata, VDSO_NR_PAGES * PAGE_SIZE);
 
-	if (IS_ENABLED(CONFIG_GENERIC_GETTIMEOFDAY))
+	if (IS_ENABLED(CONFIG_VDSO_GETTIMEOFDAY))
 		vdso_k_time_data = page_address(vdso_data_pages + VDSO_TIME_PAGE_OFFSET);
 
 	if (IS_ENABLED(CONFIG_VDSO_GETRANDOM))
@@ -76,7 +76,7 @@ static vm_fault_t vvar_fault(const struct vm_special_mapping *sm,
 
 	switch (vmf->pgoff) {
 	case VDSO_TIME_PAGE_OFFSET:
-		if (!IS_ENABLED(CONFIG_GENERIC_GETTIMEOFDAY) || !timens_page)
+		if (!IS_ENABLED(CONFIG_VDSO_GETTIMEOFDAY) || !timens_page)
 			break;
 		/*
 		 * Fault in VVAR page too, since it will be accessed

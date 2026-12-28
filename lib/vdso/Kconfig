@@ -3,7 +3,7 @@
 config VDSO_DATASTORE
 	bool
 
-config GENERIC_GETTIMEOFDAY
+config VDSO_GETTIMEOFDAY
 	bool
 	select VDSO_DATASTORE
 	help

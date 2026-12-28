@@ -1232,7 +1232,7 @@ config TIME_NS
 	  The time will keep going with the same pace.
 
 config TIME_NS_VDSO
-	def_bool TIME_NS && GENERIC_GETTIMEOFDAY
+	def_bool TIME_NS && VDSO_GETTIMEOFDAY
 
 config IPC_NS
 	bool "IPC namespace"

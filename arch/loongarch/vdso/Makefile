@@ -6,7 +6,7 @@ include $(srctree)/lib/vdso/Makefile.include
 
 obj-vdso-y := elf.o vgetcpu.o vgetrandom.o \
               vgetrandom-chacha.o sigreturn.o
-obj-vdso-$(CONFIG_GENERIC_GETTIMEOFDAY) += vgettimeofday.o
+obj-vdso-$(CONFIG_VDSO_GETTIMEOFDAY) += vgettimeofday.o
 
 # Common compiler flags between ABIs.
 ccflags-vdso := \

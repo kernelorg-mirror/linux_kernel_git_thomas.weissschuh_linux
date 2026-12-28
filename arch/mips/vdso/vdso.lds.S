@@ -95,7 +95,7 @@ PHDRS
 VERSION
 {
 	LINUX_2.6 {
-#ifdef CONFIG_GENERIC_GETTIMEOFDAY
+#ifdef CONFIG_VDSO_GETTIMEOFDAY
 	global:
 #if _MIPS_SIM == _MIPS_SIM_ABI64 || defined(CONFIG_COMPAT_32BIT_TIME)
 		__vdso_clock_gettime;
