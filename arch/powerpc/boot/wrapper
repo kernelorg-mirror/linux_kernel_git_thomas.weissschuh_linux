@@ -178,11 +178,13 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 
-LD="${CROSS}ld"
-NM="${CROSS}nm"
-OBJCOPY="${CROSS}objcopy"
-OBJDUMP="${CROSS}objdump"
-STRINGS="${CROSS}strings"
+if [ -n "${CROSS}" ]; then
+    LD="${CROSS}ld"
+    NM="${CROSS}nm"
+    OBJCOPY="${CROSS}objcopy"
+    OBJDUMP="${CROSS}objdump"
+    STRINGS="${CROSS}strings"
+fi
 
 if [ -n "$dts" ]; then
     if [ ! -r "$dts" -a -r "$object/dts/$dts" ]; then
