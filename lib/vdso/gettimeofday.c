@@ -469,7 +469,7 @@ bool __cvdso_clock_getres_common(const struct vdso_time_data *vd, clockid_t cloc
 		 * Preserves the behaviour of posix_get_coarse_res().
 		 */
 		ns = LOW_RES_NSEC;
-	} else if (msk & VDSO_AUX) {
+	} else if (IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS) && msk & VDSO_AUX) {
 		ns = aux_clock_resolution_ns();
 	} else if (msk & vdso_alarmclock_mask(vd)) {
 		ns = READ_ONCE(vd->hrtimer_res);
