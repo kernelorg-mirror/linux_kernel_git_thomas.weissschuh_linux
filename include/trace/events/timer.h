@@ -162,15 +162,15 @@ TRACE_EVENT(timer_base_idle,
 		  __entry->is_idle, __entry->cpu)
 );
 
-#define decode_clockid(type)						\
-	__print_symbolic(type,						\
+TRACE_DEFINE_SYM_LIST(clockid,						\
 		{ CLOCK_REALTIME,	"CLOCK_REALTIME"	},	\
 		{ CLOCK_MONOTONIC,	"CLOCK_MONOTONIC"	},	\
 		{ CLOCK_BOOTTIME,	"CLOCK_BOOTTIME"	},	\
-		{ CLOCK_TAI,		"CLOCK_TAI"		})
+		{ CLOCK_TAI,		"CLOCK_TAI"		},	\
+);
+#define decode_clockid(_clockid)	__print_sym(_clockid, clockid)
 
-#define decode_hrtimer_mode(mode)					\
-	__print_symbolic(mode,						\
+TRACE_DEFINE_SYM_LIST(hrtimer_mode,					\
 		{ HRTIMER_MODE_ABS,		"ABS"		},	\
 		{ HRTIMER_MODE_REL,		"REL"		},	\
 		{ HRTIMER_MODE_ABS_PINNED,	"ABS|PINNED"	},	\
@@ -182,7 +182,9 @@ TRACE_EVENT(timer_base_idle,
 		{ HRTIMER_MODE_ABS_HARD,	"ABS|HARD" },		\
 		{ HRTIMER_MODE_REL_HARD,	"REL|HARD" },		\
 		{ HRTIMER_MODE_ABS_PINNED_HARD, "ABS|PINNED|HARD" },	\
-		{ HRTIMER_MODE_REL_PINNED_HARD,	"REL|PINNED|HARD" })
+		{ HRTIMER_MODE_REL_PINNED_HARD,	"REL|PINNED|HARD" },	\
+);
+#define decode_hrtimer_mode(_mode)	__print_sym(_mode, hrtimer_mode)
 
 /**
  * hrtimer_setup - called when the hrtimer is initialized
@@ -459,8 +461,8 @@ TICK_DEP_NAMES
 #define tick_dep_mask_name(sdep) { TICK_DEP_MASK_##sdep, #sdep },
 #define tick_dep_name_end(sdep) { TICK_DEP_MASK_##sdep, #sdep }
 
-#define show_tick_dep_name(val)				\
-	__print_symbolic(val, TICK_DEP_NAMES)
+TRACE_DEFINE_SYM_LIST(tick_dep_name, TICK_DEP_NAMES);
+#define show_tick_dep_name(_val)	__print_sym(_val, tick_dep_name)
 
 TRACE_EVENT(tick_stop,
 
