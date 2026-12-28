@@ -152,6 +152,8 @@ void vdso_time_enable_alarmclock(void)
 {
 	struct vdso_time_data *vdata = vdso_k_time_data;
 
+	guard(preempt)();
+
 	WRITE_ONCE(vdata->alarmclock_mask, VDSO_ALARM);
 
 	__arch_sync_vdso_time_data(vdata);
