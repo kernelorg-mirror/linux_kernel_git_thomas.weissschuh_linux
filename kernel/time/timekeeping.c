@@ -138,6 +138,8 @@ static inline clockid_t tkid_to_clockid(enum timekeeper_ids tk_id);
  * The multiplicators of both the auxiliary and monotonic clock are guaranteed to be
  * within +-11% of their shared nominal value. So the maximum factor is 1.11 / 0.89 = ~1.247.
  * We use 1.5 instead for ease of use and to include a safety margin.
+ * FIXME!
+ *
  * The value of conv_shift can be chosen freely, balancing between the covered
  * range of input values without overflow and the accuracy of the conversion.
  * The static worst-case bounds avoid the need to recompute any bounds at runtime.
@@ -172,6 +174,28 @@ u64 tk_aux_mono_shifted(u64 val)
 }
 EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(tk_aux_mono_shifted);
 
+/* Maximum delta before the error becomes to large or the multiplication overflows. */
+static ktime_t tk_aux_mono_conv_max_delta(u32 conv_mult)
+{
+	u64 max_multiplication_result, max_delta;
+
+	max_multiplication_result = U64_MAX;
+	/* Prevent round_up() from rounding into overflow to zero. */
+	max_multiplication_result -= tk_aux_mono_shifted(1);
+
+	/*
+	 * min(TK_AUX_MONO_CONV_MAX_DELTA_NS, max_multiplication_result / conv_mult)
+	 * but without the runtime division if unnecessary.
+	 */
+	if (conv_mult < (max_multiplication_result / TK_AUX_MONO_CONV_MAX_DELTA_NS))
+		return TK_AUX_MONO_CONV_MAX_DELTA_NS;
+
+	max_delta = div_u64(max_multiplication_result, conv_mult);
+	lockdep_assert_once(max_delta < KTIME_MAX);
+
+	return max_delta;
+}
+
 #if !IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS_KUNIT_TEST)
 static inline
 #endif
@@ -184,6 +208,8 @@ void tk_aux_capture_mono_conv(struct tk_aux_mono_conv *conv,
 
 	conv->mono_to_aux_conv_mult = div_u64(tk_aux_mono_shifted(aux_mult), mono_mult);
 	conv->aux_to_mono_conv_mult = DIV_U64_ROUND_UP(tk_aux_mono_shifted(mono_mult), aux_mult);
+	conv->mono_to_aux_max_delta = tk_aux_mono_conv_max_delta(conv->mono_to_aux_conv_mult);
+	conv->aux_to_mono_max_delta = tk_aux_mono_conv_max_delta(conv->aux_to_mono_conv_mult);
 }
 EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(tk_aux_capture_mono_conv);
 
@@ -211,7 +237,7 @@ u64 tk_aux_mono_conv_mul_shr_ns_round_up(u64 delta, u32 conv_mult)
  * Return: The time of the auxiliary clock at @mono.
  *
  * Only values around the current time can be converted. This is defined by the interval
- * [c->mono_base - %TK_AUX_MONO_CONV_MAX_DELTA_NS, c->mono_base + %TK_AUX_MONO_CONV_MAX_DELTA_NS].
+ * [c->mono_base - c->mono_to_aux_max_delta, c->mono_base + c->mono_to_aux_max_delta].
  * Other input values produce undefined results.
  */
 ktime_t ktime_mono_to_aux(const struct tk_aux_mono_conv *c, ktime_t mono)
@@ -220,8 +246,8 @@ ktime_t ktime_mono_to_aux(const struct tk_aux_mono_conv *c, ktime_t mono)
 
 	mono_delta = ktime_sub(mono, c->mono_base);
 
-	lockdep_assert_once(mono_delta >= -TK_AUX_MONO_CONV_MAX_DELTA_NS);
-	lockdep_assert_once(mono_delta <= TK_AUX_MONO_CONV_MAX_DELTA_NS);
+	lockdep_assert_once(mono_delta >= -c->mono_to_aux_max_delta);
+	lockdep_assert_once(mono_delta <= c->mono_to_aux_max_delta);
 
 	if (mono_delta >= 0) {
 		aux_delta = tk_aux_mono_conv_mul_shr_ns(mono_delta, c->mono_to_aux_conv_mult);
@@ -242,7 +268,7 @@ EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(ktime_mono_to_aux);
  * Return: The time of the monotonic clock at @aux.
  *
  * Only values around the current time can be converted accurately. This is defined by the interval
- * [c->aux_base - %TK_AUX_MONO_CONV_MAX_DELTA_NS, c->aux_base + %TK_AUX_MONO_CONV_MAX_DELTA_NS].
+ * [c->aux_base - c->aux_to_mono_max_delta, c->aux_base + c->aux_to_mono_max_delta].
  * Other input values are clamped.
  */
 ktime_t ktime_aux_to_mono(const struct tk_aux_mono_conv *c, ktime_t aux)
@@ -263,7 +289,7 @@ ktime_t ktime_aux_to_mono(const struct tk_aux_mono_conv *c, ktime_t aux)
 	 * running auxiliary clock timers and is still preferable to expensive conversions all
 	 * over the hrtimer subsystem.
 	 */
-	aux_delta = clamp(aux_delta, -TK_AUX_MONO_CONV_MAX_DELTA_NS, TK_AUX_MONO_CONV_MAX_DELTA_NS);
+	aux_delta = clamp(aux_delta, -c->aux_to_mono_max_delta, c->aux_to_mono_max_delta);
 
 	if (aux_delta >= 0) {
 		mono_delta = tk_aux_mono_conv_mul_shr_ns_round_up(aux_delta,
