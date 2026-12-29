@@ -208,7 +208,6 @@ void tk_aux_capture_mono_conv(struct tk_aux_mono_conv *conv,
 
 	conv->mono_to_aux_conv_mult = div_u64(tk_aux_mono_shifted(aux_mult), mono_mult);
 	conv->aux_to_mono_conv_mult = DIV_U64_ROUND_UP(tk_aux_mono_shifted(mono_mult), aux_mult);
-	conv->mono_to_aux_max_delta = tk_aux_mono_conv_max_delta(conv->mono_to_aux_conv_mult);
 	conv->aux_to_mono_max_delta = tk_aux_mono_conv_max_delta(conv->aux_to_mono_conv_mult);
 }
 EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(tk_aux_capture_mono_conv);
@@ -252,7 +251,8 @@ u64 tk_aux_mono_conv_mul_shr_ns_round_up(u64 delta, u32 conv_mult)
  * Return: The time of the auxiliary clock at @mono.
  *
  * Only values around the current time can be converted. This is defined by the interval
- * [c->mono_base - c->mono_to_aux_max_delta, c->mono_base + c->mono_to_aux_max_delta].
+ * [c->mono_base - tk_aux_mono_conv_max_delta(c->mono_to_aux_max_delta),
+ *  c->mono_base + tk_aux_mono_conv_max_delta(c->mono_to_aux_max_delta)].
  * Other input values produce undefined results.
  */
 ktime_t ktime_mono_to_aux(const struct tk_aux_mono_conv *c, ktime_t mono)
@@ -261,8 +261,7 @@ ktime_t ktime_mono_to_aux(const struct tk_aux_mono_conv *c, ktime_t mono)
 
 	mono_delta = ktime_sub(mono, c->mono_base);
 
-	lockdep_assert_once(mono_delta >= -c->mono_to_aux_max_delta);
-	lockdep_assert_once(mono_delta <= c->mono_to_aux_max_delta);
+	lockdep_assert_once(tk_aux_mono_conv_max_delta(c->mono_to_aux_conv_mult) > abs(mono_delta));
 
 	if (mono_delta >= 0) {
 		aux_delta = tk_aux_mono_conv_mul_shr_ns(mono_delta, c->mono_to_aux_conv_mult);

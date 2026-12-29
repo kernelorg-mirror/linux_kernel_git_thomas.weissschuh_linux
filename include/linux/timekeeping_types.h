@@ -14,7 +14,6 @@
  * @mono_to_aux_conv_mult:	CLOCK_MONOTONIC to CLOCK_AUX conversion multiplicator.
  *				Use together with %TK_AUX_MONO_CONV_SHIFT.
  * @aux_to_mono_conv_mult:	Inverse of @mono_to_aux_conv_mult.
- * @mono_to_aux_max_delta:	Maximum delta which can be handled by @mono_to_aux_conv_mult.
  * @aux_to_monomax_delta:	Maximum delta which can be handled by @aux_to_mono_conv_mult.
  *
  * See the comment on tk_aux_capture_mono_conv() for details.
@@ -24,7 +23,6 @@ struct tk_aux_mono_conv {
 	ktime_t aux_base;
 	u32	mono_to_aux_conv_mult;
 	u32	aux_to_mono_conv_mult;
-	ktime_t	mono_to_aux_max_delta;
 	ktime_t	aux_to_mono_max_delta;
 };
 
