@@ -158,10 +158,19 @@ static inline clockid_t tkid_to_clockid(enum timekeeper_ids tk_id);
 #define TK_AUX_MONO_CONV_REFRESH_PERIOD_NS	(TK_AUX_MONO_CONV_MAX_DELTA_NS / 2)
 #define TK_AUX_UPDATE_DEVIATION_THRESHOLD_NS	25
 
-static __always_inline u64 tk_aux_mono_shifted(u64 val)
+#if IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS_KUNIT_TEST)
+const u64 tk_aux_mono_conv_max_delta_ns = TK_AUX_MONO_CONV_MAX_DELTA_NS;
+EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(tk_aux_mono_conv_max_delta_ns);
+#endif
+
+#if !IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS_KUNIT_TEST)
+static __always_inline
+#endif
+u64 tk_aux_mono_shifted(u64 val)
 {
 	return val << TK_AUX_MONO_CONV_SHIFT;
 }
+EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(tk_aux_mono_shifted);
 
 #if !IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS_KUNIT_TEST)
 static inline

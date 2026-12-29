@@ -8,13 +8,9 @@
 
 #include "timekeeping.h"
 
-/* See kernel/time/timekeeping.c */
-#define TK_AUX_MONO_CONV_MAX_DELTA_NS		(180LL * NSEC_PER_SEC)
-
 static ktime_t tk_aux_mono_conv_error(ktime_t kt)
 {
-	/* For TK_AUX_MONO_CONV_SHIFT = 26 */
-	return  div_u64(kt * 2, 100000000);
+	return div_u64(kt, tk_aux_mono_shifted(1));
 }
 
 struct mono_conv_test_case {
@@ -158,7 +154,7 @@ static void mono_conv(struct kunit *test)
 
 		KUNIT_ASSERT_EQ(test, aux, expected_aux);
 
-		if (abs(mono - conv.mono_base) <= TK_AUX_MONO_CONV_MAX_DELTA_NS) {
+		if (abs(mono - conv.mono_base) <= tk_aux_mono_conv_max_delta_ns) {
 			converted_aux = ktime_mono_to_aux(&conv, mono);
 			AUX_MONO_CONV_EXPECT_CLOSE(test, converted_aux, aux);
 
@@ -172,11 +168,11 @@ static void mono_conv(struct kunit *test)
 		}
 
 		converted_mono = ktime_aux_to_mono(&conv, aux);
-		if (abs(aux - conv.aux_base) <= TK_AUX_MONO_CONV_MAX_DELTA_NS) {
+		if (abs(aux - conv.aux_base) <= tk_aux_mono_conv_max_delta_ns) {
 			AUX_MONO_CONV_EXPECT_CLOSE(test, converted_mono, mono);
 		} else {
 			/* Large values are clamped. */
-			expected_mono = TK_AUX_MONO_CONV_MAX_DELTA_NS;
+			expected_mono = tk_aux_mono_conv_max_delta_ns;
 			expected_mono *= 100;
 			expected_mono = div_s64(expected_mono,
 						100 + params->speed_difference_percentage);

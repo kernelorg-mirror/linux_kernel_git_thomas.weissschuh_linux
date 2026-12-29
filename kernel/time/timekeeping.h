@@ -42,6 +42,8 @@ extern seqcount_raw_spinlock_t jiffies_seq;
 void tk_aux_capture_mono_conv(struct tk_aux_mono_conv *conv,
 			      ktime_t mono_now, u32 mono_mult,
 			      ktime_t aux_now, u32 aux_mult);
+u64 tk_aux_mono_shifted(u64 val);
+extern const u64 tk_aux_mono_conv_max_delta_ns;
 #endif
 
 #if IS_MODULE(CONFIG_POSIX_AUX_CLOCKS_KUNIT_TEST)
