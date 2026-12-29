@@ -201,9 +201,58 @@ static void mono_conv_same_rate(struct kunit *test)
 	}
 }
 
+/* Conversions with large rations must never overflow and wrap around. */
+static void mono_conv_large_ratio(struct kunit *test)
+{
+	static const s8 percentages[] = {
+		-60,
+		60,
+	};
+
+	static const ktime_t deltas[] = {
+		0,
+		60LL * NSEC_PER_SEC,
+		120LL * NSEC_PER_SEC,
+		179LL * NSEC_PER_SEC,
+		180LL * NSEC_PER_SEC,
+		181LL * NSEC_PER_SEC,
+		24LL * 60 * 60 * NSEC_PER_SEC,
+		KTIME_MAX / 2,
+		KTIME_MAX,
+	};
+
+	for (size_t i = 0; i < ARRAY_SIZE(percentages); i++) {
+		ktime_t last_mono = KTIME_MIN, last_aux = KTIME_MIN;
+		struct tk_aux_mono_conv conv;
+
+		setup_aux_mono_conv(&conv, percentages[i], 0, 0);
+
+		for (size_t j = 0; j < ARRAY_SIZE(deltas); j++) {
+			ktime_t delta = deltas[j];
+			ktime_t mono, aux;
+
+			mono = ktime_aux_to_mono(&conv, delta);
+			KUNIT_EXPECT_GE_MSG(test, mono, conv.mono_base, "delta=%lld", delta);
+			KUNIT_EXPECT_GE_MSG(test, mono, last_mono, "delta=%lld", delta);
+			last_mono = mono;
+
+			if (delta <= 20LL * NSEC_PER_SEC) {
+				aux = ktime_mono_to_aux(&conv, delta);
+				KUNIT_EXPECT_GE_MSG(test, aux, conv.aux_base, "delta=%lld", delta);
+				KUNIT_EXPECT_GE_MSG(test, aux, last_aux, "delta=%lld", delta);
+				last_aux = aux;
+			}
+		}
+
+		KUNIT_EXPECT_LE(test, ktime_aux_to_mono(&conv, KTIME_MIN), conv.mono_base);
+		KUNIT_EXPECT_LE(test, ktime_mono_to_aux(&conv, -20 * NSEC_PER_SEC), conv.aux_base);
+	}
+}
+
 static struct kunit_case auxclock_test_cases[] = {
 	KUNIT_CASE_PARAM(mono_conv, mono_conv_gen_params),
 	KUNIT_CASE(mono_conv_same_rate),
+	KUNIT_CASE(mono_conv_large_ratio),
 	{}
 };
 
