@@ -213,10 +213,24 @@ void tk_aux_capture_mono_conv(struct tk_aux_mono_conv *conv,
 }
 EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(tk_aux_capture_mono_conv);
 
+static inline bool tk_aux_mono_conv_mul_ok(u64 delta, u32 conv_mult)
+{
+	u64 res;
+
+	if (check_mul_overflow(delta, conv_mult, &res))
+		return false;
+
+	if (round_up(res, tk_aux_mono_shifted(1)) < res)
+		return false;
+
+	return true;
+}
+
 static __always_inline
 u64 tk_aux_mono_conv_mul_shr_ns(u64 delta, u32 conv_mult)
 {
 	lockdep_assert_once(delta <= TK_AUX_MONO_CONV_MAX_DELTA_NS);
+	lockdep_assert_once(tk_aux_mono_conv_mul_ok(delta, conv_mult));
 
 	return (delta * conv_mult) >> TK_AUX_MONO_CONV_SHIFT;
 }
@@ -225,6 +239,7 @@ static __always_inline
 u64 tk_aux_mono_conv_mul_shr_ns_round_up(u64 delta, u32 conv_mult)
 {
 	lockdep_assert_once(delta <= TK_AUX_MONO_CONV_MAX_DELTA_NS);
+	lockdep_assert_once(tk_aux_mono_conv_mul_ok(delta, conv_mult));
 
 	return round_up(delta * conv_mult, tk_aux_mono_shifted(1)) >> TK_AUX_MONO_CONV_SHIFT;
 }
