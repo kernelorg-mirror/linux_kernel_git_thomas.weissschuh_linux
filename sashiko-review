@@ -192,154 +192,6 @@ from hrtimer_cb_get_time(timer) as aborted would close this window.
 Sashiko AI review =C2=B7 https://sashiko.dev/#/patchset/20261207-auxclock-n=
 anosleep-v1-0-0cd360894879@linutronix.de?part=3D30
 
-From sashiko-bot@kernel.org Mon Dec  7 21:15:13 2026
-Return-Path: <sashiko-bot@kernel.org>
-Received: from galois.linutronix.de
-	by galois.linutronix.de with LMTP
-	id 6JAbAtETF2vN0iIAeBNq0Q
-	(envelope-from <sashiko-bot@kernel.org>); Mon, 07 Dec 2026 21:15:13 +0100
-Received: from sea.source.kernel.org (sea.source.kernel.org [IPv6:2600:3c0a:e001:78e:0:1991:8:25])
-	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
-	 key-exchange X25519 server-signature RSA-PSS (2048 bits) server-digest SHA256)
-	(No client certificate requested)
-	by galois.linutronix.de (Postfix) with ESMTPS id 1B1DF401F0
-	for <thomas.weissschuh@linutronix.de>; Mon,  7 Dec 2026 21:15:09 +0100 (CET)
-Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
-	by sea.source.kernel.org (Postfix) with ESMTP id 214A34493E
-	for <thomas.weissschuh@linutronix.de>; Mon,  7 Dec 2026 20:15:07 +0000 (UTC)
-Received: by smtp.kernel.org (Postfix) with ESMTPSA id E97C71F00A07;
-	Mon,  7 Dec 2026 20:15:06 +0000 (UTC)
-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
-	s=k20260515; t=1796674507;
-	bh=tIIaYr5bVi6AxoAB/FqTBaXBin5Nsvh6jb6p9efEBVo=;
-	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
-	b=mOiueGz4Tp1znE6G2C3QLUpUyPPlAVziOKqsDP0wCJG0FfIJp1vq1B48LABygtmKn
-	 r4ZF3B5btBa27dlf7cRZ2k/OvSosUoT4+NDvMUXDRmtGVqH0ycZTXb3GEqY6ErvokK
-	 GgAK/FNPMaDwsTO0NF4+SV+b/QyGFg8/vdeinL7h47UIQJOBpTLMNYf/2L0EmNih1a
-	 wZ0HcNKJ6vXrx+E9L1M2IrhuO3CDXE6SYPf1ljkaQ+d6Co+Q8B58Y8IF73IPQMwLU7
-	 c69RXgdQOZXPBvs92THKTsGNX/0GKA+dhw35j2razljlhZHCDvaKF7Zj2h4KLf+5+b
-	 L+jCEu68d8Awg==
-Message-ID: <sashiko-outbox-254986@kernel.org>
-From: sashiko-bot@kernel.org
-Subject: Re: [PATCH 14/40] timekeeping: Add facilities to convert between
- monotonic and auxiliary clock timestamps
-Reply-To: sashiko-reviews@lists.linux.dev
-To: =?utf-8?b?VGhvbWFzIFdlacOfc2NodWggKFNjaG5laWRlciBFbGVjdHJpYyk=?= <thomas.weissschuh@linutronix.de>
-Cc: linux-trace-kernel@vger.kernel.org
-In-Reply-To: <20261207-auxclock-nanosleep-v1-14-0cd360894879@linutronix.de>
-References: <20261207-auxclock-nanosleep-v1-0-0cd360894879@linutronix.de>
- <20261207-auxclock-nanosleep-v1-14-0cd360894879@linutronix.de>
-Content-Type: text/plain; charset=utf-8
-Content-Transfer-Encoding: quoted-printable
-Date: Mon, 07 Dec 2026 20:15:06 +0000
-X-Rspamd-Pre-Result: action=no action;
-	module=multimap;
-	Matched map: WHITELISTL_DOMAIN
-X-Spam-Status: No, score=-5.70
-X-Spamd-Result: default: False [-5.70 / 8.00];
-	REPLY(-4.00)[];
-	DWL_DNSWL_LOW(-1.00)[kernel.org:dkim];
-	R_SPF_ALLOW(-0.20)[+ip6:2600:3c0a:e001:78e::/64];
-	R_DKIM_ALLOW(-0.20)[kernel.org:s=k20260515];
-	RCVD_IN_DNSWL_MED(-0.20)[2600:3c0a:e001:78e:0:1991:8:25:from];
-	MIME_GOOD(-0.10)[text/plain];
-	MIME_TRACE(0.00)[0:+];
-	FROM_EQ_ENVFROM(0.00)[];
-	FROM_NO_DN(0.00)[];
-	HAS_REPLYTO(0.00)[sashiko-reviews@lists.linux.dev];
-	REPLYTO_DOM_NEQ_FROM_DOM(0.00)[];
-	ASN(0.00)[asn:63949, ipnet:2600:3c0a::/32, country:SG];
-	DKIM_TRACE(0.00)[kernel.org:+];
-	REPLYTO_DN_EQ_FROM_DN(0.00)[];
-	PREVIOUSLY_DELIVERED(0.00)[thomas.weissschuh@linutronix.de];
-	WHITELISTL_DOMAIN(0.00)[kernel.org]
-Status: RO
-Content-Length: 3138
-Lines: 82
-
-Thank you for your contribution! Sashiko AI review found 5 potential
-issues to consider:
-- [High] timekeeping: downward rounding in ktime_aux_to_mono() causes
-  hrtimer retries
-- [Medium] timekeeping: off-by-one in tk_aux_mono_conv_mul_shr_ktime()
-  negative path
-- [Medium] timekeeping: u64 overflow in tk_aux_mono_conv_mul_shr_ns()
-  under NTP slew
---
-
-commit 964f2234363b4b3a634bafbfd1523a2f8e2afcc1
-Author: Thomas Wei=C3=9Fschuh (Schneider Electric) <thomas.weissschuh@linut=
-ronix.de>
-
-timekeeping: Add facilities to convert between monotonic and auxiliary cloc=
-k timestamps
-
-This commit adds struct tk_aux_mono_conv and scaled-math conversion
-helpers ktime_mono_to_aux() and ktime_aux_to_mono() to convert timestamps
-between CLOCK_MONOTONIC and auxiliary clocks.
-
-> +static __always_inline
-> +u64 tk_aux_mono_conv_mul_shr_ns(u64 delta, u32 conv_mult)
-> +{
-> +	lockdep_assert(delta <=3D TK_AUX_MONO_CONV_MAX_DELTA_NS);
-> +
-> +	return (delta * conv_mult) >> TK_AUX_MONO_CONV_SHIFT;
-> +}
-
-[Severity: Medium]
-Can delta * conv_mult overflow u64 here when NTP phase slew is active?
-
-At delta =3D 180 s, the product overflows whenever other_mult / this_mult
-exceeds ~1.5271.  timekeeping_adjust() folds NTP phase slew into
-tk->tkr_mono.mult without clamping to clock->mult +- clock->maxadj, only
-emitting a printk_once() warning.
-
-Opposing ADJ_TICK (+-10%) and ADJ_OFFSET phase slew (+-12.5% at
-ADJ_TIMECONST =3D 0) reach a ratio of ~1.58, and under CONFIG_NTP_PPS a
-PPS phase slew alone reaches +-50% (ratio 2.0 with default ADJ_TICK).
-
-When ktime_aux_to_mono() clamps a far-future auxiliary timer to 180 s,
-the wrapped product yields a monotonic timestamp near mono_base,
-programming the clockevent far too early and breaking timer ordering.
-
-> +ktime_t ktime_aux_to_mono(const struct tk_aux_mono_conv *c, ktime_t aux)
-> +{
-> +	ktime_t aux_delta, mono_delta;
-> +
-> +	aux_delta =3D ktime_sub(aux, c->aux_base);
-
-[ ... ]
-
-> +	aux_delta =3D clamp(aux_delta, -TK_AUX_MONO_CONV_MAX_DELTA_NS, TK_AUX_M=
-ONO_CONV_MAX_DELTA_NS);
-> +
-> +	mono_delta =3D tk_aux_mono_conv_mul_shr_ktime(aux_delta, c->aux_to_mono=
-_conv_mult);
-> +
-> +	return ktime_add(c->mono_base, mono_delta);
-> +}
-
-[Severity: High]
-Does downward rounding in both tk_aux_calc_conv_mult() and
-ktime_aux_to_mono() create a dead-zone that triggers hrtimer_interrupt()
-retries and false hang detection?
-
-Both multipliers are truncated by div_u64() and both conversions round
-down on the right-shift.  Whenever mono_mult !=3D aux_mult and the division
-is inexact, ktime_mono_to_aux(c, ktime_aux_to_mono(c, T_aux)) < T_aux for
-future expirations.
-
-For example, at 1 ppm (mono_mult =3D 1000000, aux_mult =3D 1000001) and
-T_aux =3D 100 s, this opens a ~1.5 us window where hrtimer_update_next_even=
-t()
-sees expires_next < now while __hrtimer_run_queues() still sees
-basenow < softexpires.  hrtimer_interrupt() then retries and sets
-cpu_base->hang_detected, causing hang-backoff delays in hrtimer_rearm().
-
-Rounding aux_to_mono_conv_mult and the shift in ktime_aux_to_mono()
-upward would keep ktime_mono_to_aux(c, ktime_aux_to_mono(c, T_aux)) >=3D
-T_aux for in-range future expirations.
-
 From sashiko-bot@kernel.org Tue Dec  8 00:20:06 2026
 Return-Path: <sashiko-bot@kernel.org>
 Received: from galois.linutronix.de
@@ -1632,4 +1484,128 @@ Because hrtimer_reprogram() does not check hrtimer_base_is_disabled(base),
 it computes a stale mono_base + 180s expiry instead of 0 for
 softirq_expires_next. In low-res mode or NOHZ idle, affected sleepers can
 stall for up to 180 seconds instead of aborting immediately with -ENODEV.
+
+From sashiko-bot@kernel.org Mon Dec  7 21:15:13 2026
+Return-Path: <sashiko-bot@kernel.org>
+Received: from galois.linutronix.de
+	by galois.linutronix.de with LMTP
+	id 6JAbAtETF2vN0iIAeBNq0Q
+	(envelope-from <sashiko-bot@kernel.org>); Mon, 07 Dec 2026 21:15:13 +0100
+Received: from sea.source.kernel.org (sea.source.kernel.org [IPv6:2600:3c0a:e001:78e:0:1991:8:25])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature RSA-PSS (2048 bits) server-digest SHA256)
+	(No client certificate requested)
+	by galois.linutronix.de (Postfix) with ESMTPS id 1B1DF401F0
+	for <thomas.weissschuh@linutronix.de>; Mon,  7 Dec 2026 21:15:09 +0100 (CET)
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
+	by sea.source.kernel.org (Postfix) with ESMTP id 214A34493E
+	for <thomas.weissschuh@linutronix.de>; Mon,  7 Dec 2026 20:15:07 +0000 (UTC)
+Received: by smtp.kernel.org (Postfix) with ESMTPSA id E97C71F00A07;
+	Mon,  7 Dec 2026 20:15:06 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1796674507;
+	bh=tIIaYr5bVi6AxoAB/FqTBaXBin5Nsvh6jb6p9efEBVo=;
+	h=From:Subject:Reply-To:To:Cc:In-Reply-To:References:Date;
+	b=mOiueGz4Tp1znE6G2C3QLUpUyPPlAVziOKqsDP0wCJG0FfIJp1vq1B48LABygtmKn
+	 r4ZF3B5btBa27dlf7cRZ2k/OvSosUoT4+NDvMUXDRmtGVqH0ycZTXb3GEqY6ErvokK
+	 GgAK/FNPMaDwsTO0NF4+SV+b/QyGFg8/vdeinL7h47UIQJOBpTLMNYf/2L0EmNih1a
+	 wZ0HcNKJ6vXrx+E9L1M2IrhuO3CDXE6SYPf1ljkaQ+d6Co+Q8B58Y8IF73IPQMwLU7
+	 c69RXgdQOZXPBvs92THKTsGNX/0GKA+dhw35j2razljlhZHCDvaKF7Zj2h4KLf+5+b
+	 L+jCEu68d8Awg==
+Message-ID: <sashiko-outbox-254986@kernel.org>
+From: sashiko-bot@kernel.org
+Subject: Re: [PATCH 14/40] timekeeping: Add facilities to convert between
+ monotonic and auxiliary clock timestamps
+Reply-To: sashiko-reviews@lists.linux.dev
+To: =?utf-8?b?VGhvbWFzIFdlacOfc2NodWggKFNjaG5laWRlciBFbGVjdHJpYyk=?= <thomas.weissschuh@linutronix.de>
+Cc: linux-trace-kernel@vger.kernel.org
+In-Reply-To: <20261207-auxclock-nanosleep-v1-14-0cd360894879@linutronix.de>
+References: <20261207-auxclock-nanosleep-v1-0-0cd360894879@linutronix.de>
+ <20261207-auxclock-nanosleep-v1-14-0cd360894879@linutronix.de>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+Date: Mon, 07 Dec 2026 20:15:06 +0000
+X-Rspamd-Pre-Result: action=no action;
+	module=multimap;
+	Matched map: WHITELISTL_DOMAIN
+X-Spam-Status: No, score=-5.70
+X-Spamd-Result: default: False [-5.70 / 8.00];
+	REPLY(-4.00)[];
+	DWL_DNSWL_LOW(-1.00)[kernel.org:dkim];
+	R_SPF_ALLOW(-0.20)[+ip6:2600:3c0a:e001:78e::/64];
+	R_DKIM_ALLOW(-0.20)[kernel.org:s=k20260515];
+	RCVD_IN_DNSWL_MED(-0.20)[2600:3c0a:e001:78e:0:1991:8:25:from];
+	MIME_GOOD(-0.10)[text/plain];
+	MIME_TRACE(0.00)[0:+];
+	FROM_EQ_ENVFROM(0.00)[];
+	FROM_NO_DN(0.00)[];
+	HAS_REPLYTO(0.00)[sashiko-reviews@lists.linux.dev];
+	REPLYTO_DOM_NEQ_FROM_DOM(0.00)[];
+	ASN(0.00)[asn:63949, ipnet:2600:3c0a::/32, country:SG];
+	DKIM_TRACE(0.00)[kernel.org:+];
+	REPLYTO_DN_EQ_FROM_DN(0.00)[];
+	PREVIOUSLY_DELIVERED(0.00)[thomas.weissschuh@linutronix.de];
+	WHITELISTL_DOMAIN(0.00)[kernel.org]
+Status: RO
+Content-Length: 2164
+Lines: 58
+
+Thank you for your contribution! Sashiko AI review found 5 potential
+issues to consider:
+- [High] timekeeping: downward rounding in ktime_aux_to_mono() causes
+  hrtimer retries
+- [Medium] timekeeping: off-by-one in tk_aux_mono_conv_mul_shr_ktime()
+  negative path
+- [Medium] timekeeping: u64 overflow in tk_aux_mono_conv_mul_shr_ns()
+  under NTP slew
+--
+
+commit 964f2234363b4b3a634bafbfd1523a2f8e2afcc1
+Author: Thomas Wei=C3=9Fschuh (Schneider Electric) <thomas.weissschuh@linut=
+ronix.de>
+
+timekeeping: Add facilities to convert between monotonic and auxiliary cloc=
+k timestamps
+
+This commit adds struct tk_aux_mono_conv and scaled-math conversion
+helpers ktime_mono_to_aux() and ktime_aux_to_mono() to convert timestamps
+between CLOCK_MONOTONIC and auxiliary clocks.
+
+> +ktime_t ktime_aux_to_mono(const struct tk_aux_mono_conv *c, ktime_t aux)
+> +{
+> +	ktime_t aux_delta, mono_delta;
+> +
+> +	aux_delta =3D ktime_sub(aux, c->aux_base);
+
+[ ... ]
+
+> +	aux_delta =3D clamp(aux_delta, -TK_AUX_MONO_CONV_MAX_DELTA_NS, TK_AUX_M=
+ONO_CONV_MAX_DELTA_NS);
+> +
+> +	mono_delta =3D tk_aux_mono_conv_mul_shr_ktime(aux_delta, c->aux_to_mono=
+_conv_mult);
+> +
+> +	return ktime_add(c->mono_base, mono_delta);
+> +}
+
+[Severity: High]
+Does downward rounding in both tk_aux_calc_conv_mult() and
+ktime_aux_to_mono() create a dead-zone that triggers hrtimer_interrupt()
+retries and false hang detection?
+
+Both multipliers are truncated by div_u64() and both conversions round
+down on the right-shift.  Whenever mono_mult !=3D aux_mult and the division
+is inexact, ktime_mono_to_aux(c, ktime_aux_to_mono(c, T_aux)) < T_aux for
+future expirations.
+
+For example, at 1 ppm (mono_mult =3D 1000000, aux_mult =3D 1000001) and
+T_aux =3D 100 s, this opens a ~1.5 us window where hrtimer_update_next_even=
+t()
+sees expires_next < now while __hrtimer_run_queues() still sees
+basenow < softexpires.  hrtimer_interrupt() then retries and sets
+cpu_base->hang_detected, causing hang-backoff delays in hrtimer_rearm().
+
+Rounding aux_to_mono_conv_mult and the shift in ktime_aux_to_mono()
+upward would keep ktime_mono_to_aux(c, ktime_aux_to_mono(c, T_aux)) >=3D
+T_aux for in-range future expirations.
 
