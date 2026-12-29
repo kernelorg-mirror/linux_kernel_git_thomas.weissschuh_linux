@@ -371,7 +371,7 @@ static u64 tk_aux_remaining_validity(const struct timekeeper *core_tk,
 	ktime_t max_allowed_conv_age, conv_age, remaining;
 
 	/* Conversion factor age after which the errors can exceed the threshold. */
-	max_allowed_conv_age = TK_AUX_UPDATE_DEVIATION_THRESHOLD_NS << TK_AUX_MONO_CONV_SHIFT;
+	max_allowed_conv_age = tk_aux_mono_shifted(TK_AUX_UPDATE_DEVIATION_THRESHOLD_NS);
 
 	conv_age = ktime_sub(core_tk->tkr_mono.base, conv->mono_base);
 	remaining = ktime_sub(max_allowed_conv_age, conv_age);
