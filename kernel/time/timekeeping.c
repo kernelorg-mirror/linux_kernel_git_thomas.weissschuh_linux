@@ -408,6 +408,7 @@ static void tk_aux_update_core_mono_conv(struct timekeeper *aux_tk, bool clock_w
 static u64 tk_aux_remaining_validity(const struct timekeeper *core_tk,
 				     const struct tk_aux_mono_conv *conv)
 {
+	/* FIXME respect tk_aux_mono_conv_max_delta() and hrtimers? */
 	ktime_t max_allowed_conv_age, conv_age, remaining;
 
 	/* Conversion factor age after which the errors can exceed the threshold. */
