@@ -104,7 +104,6 @@ static const struct mono_conv_test_case mono_conv_test_cases[] = {
 		},
 	},
 	/* Aux clock runs much slower */
-/*
 	{
 		.mono_base			= 100,
 		.aux_base			= 150,
@@ -120,7 +119,6 @@ static const struct mono_conv_test_case mono_conv_test_cases[] = {
 			{ .mono = 300000000000,	.aux = 120000000110 },
 		},
 	},
-*/
 };
 
 static void mono_conv_test_desc(const struct mono_conv_test_case *params, char *desc)
@@ -202,11 +200,11 @@ static void mono_conv(struct kunit *test)
 		}
 
 		converted_mono = ktime_aux_to_mono(&conv, aux);
-		if (abs(aux - conv.aux_base) <= tk_aux_mono_conv_max_delta_ns) {
+		if (abs(aux - conv.aux_base) <= conv.aux_to_mono_max_delta) {
 			AUX_MONO_CONV_EXPECT_CLOSE(test, converted_mono, mono);
 		} else {
 			/* Large values are clamped. */
-			expected_mono = tk_aux_mono_conv_max_delta_ns;
+			expected_mono = conv.aux_to_mono_max_delta;
 			expected_mono *= 100;
 			expected_mono = div_s64(expected_mono,
 						100 + params->speed_difference_percentage);
