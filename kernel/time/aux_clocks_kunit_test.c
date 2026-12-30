@@ -87,6 +87,40 @@ static const struct mono_conv_test_case mono_conv_test_cases[] = {
 			{ .mono = 300000000000,	.aux = 270000000060 },
 		},
 	},
+	/* Aux clock runs much faster */
+	{
+		.mono_base			= 100,
+		.aux_base			= 150,
+		.speed_difference_percentage	= 60,
+		.timestamps			= {
+			{ .mono = 50,		.aux = 70 },
+			{ .mono = 100,		.aux = 150 },
+			{ .mono = 110,		.aux = 166 },
+			{ .mono = 120,		.aux = 182 },
+			{ .mono = 130,		.aux = 198 },
+			{ .mono = 1000000000,	.aux = 1599999990 },
+			{ .mono = 20000000000,	.aux = 31999999990 },
+			{ .mono = 300000000000,	.aux = 479999999990 },
+		},
+	},
+	/* Aux clock runs much slower */
+/*
+	{
+		.mono_base			= 100,
+		.aux_base			= 150,
+		.speed_difference_percentage	= -60,
+		.timestamps			= {
+			{ .mono = 50,		.aux = 130 },
+			{ .mono = 100,		.aux = 150 },
+			{ .mono = 110,		.aux = 154 },
+			{ .mono = 120,		.aux = 158 },
+			{ .mono = 130,		.aux = 162 },
+			{ .mono = 1000000000,	.aux = 400000110 },
+			{ .mono = 20000000000,	.aux = 8000000110 },
+			{ .mono = 300000000000,	.aux = 120000000110 },
+		},
+	},
+*/
 };
 
 static void mono_conv_test_desc(const struct mono_conv_test_case *params, char *desc)
