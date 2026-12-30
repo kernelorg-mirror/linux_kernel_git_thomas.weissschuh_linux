@@ -10,7 +10,7 @@
 
 static ktime_t tk_aux_mono_conv_error(ktime_t kt)
 {
-	return div_u64(kt, tk_aux_mono_shifted(1));
+	return div_u64(kt, tk_aux_mono_shifted(1) >> 1);
 }
 
 struct mono_conv_test_case {

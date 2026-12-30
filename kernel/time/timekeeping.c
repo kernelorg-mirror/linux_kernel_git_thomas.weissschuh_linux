@@ -128,7 +128,10 @@ static inline clockid_t tkid_to_clockid(enum timekeeper_ids tk_id);
  * same scaled math shift value the ratio is the ratio of the scaled math multipliers:
  *
  *     conv_mult_aux = (AUX_mult << conv_shift) / MONO_mult
- *     conv_mult_mono = (MONO_mult << conv_shift) / AUX_mult
+ *     conv_mult_mono = ceil((1 << conv_shift)^2 / conv_mult_aux)
+ *
+ * conv_mult_mono is derived from conv_mult_aux so that the roundtrip
+ * aux->mono->aux is always larger than the input.
  *
  * The actual conversions become:
  *
@@ -207,7 +210,8 @@ void tk_aux_capture_mono_conv(struct tk_aux_mono_conv *conv,
 	conv->aux_base = aux_now;
 
 	conv->mono_to_aux_conv_mult = div_u64(tk_aux_mono_shifted(aux_mult), mono_mult);
-	conv->aux_to_mono_conv_mult = DIV_U64_ROUND_UP(tk_aux_mono_shifted(mono_mult), aux_mult);
+	conv->aux_to_mono_conv_mult = DIV_U64_ROUND_UP(tk_aux_mono_shifted(1) * tk_aux_mono_shifted(1),
+						       conv->mono_to_aux_conv_mult);
 	conv->aux_to_mono_max_delta = tk_aux_mono_conv_max_delta(conv->aux_to_mono_conv_mult);
 }
 EXPORT_SYMBOL_FOR_AUXCLOCK_TEST(tk_aux_capture_mono_conv);
