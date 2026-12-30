@@ -2190,7 +2190,7 @@ EXPORT_SYMBOL_GPL(hrtimer_active);
  * __run_hrtimer() invocations.
  */
 static void __run_hrtimer(struct hrtimer_cpu_base *cpu_base, struct hrtimer_clock_base *base,
-			  struct hrtimer *timer, ktime_t now, unsigned long flags, bool is_aborted)
+			  struct hrtimer *timer, ktime_t now, unsigned long flags)
 	__must_hold(&cpu_base->lock)
 {
 	enum hrtimer_restart (*fn)(struct hrtimer *);
@@ -2222,7 +2222,7 @@ static void __run_hrtimer(struct hrtimer_cpu_base *cpu_base, struct hrtimer_cloc
 	if (IS_ENABLED(CONFIG_TIME_LOW_RES))
 		timer->is_rel = false;
 
-	hrtimer_set_aborted(timer, is_aborted);
+	hrtimer_set_aborted(timer, hrtimer_cpubase_disabled_bases(cpu_base) & base->index);
 
 	/*
 	 * The timer is marked as running in the CPU base, so it is
@@ -2265,8 +2265,7 @@ static void __run_hrtimer(struct hrtimer_cpu_base *cpu_base, struct hrtimer_cloc
 }
 
 static void hrtimer_run_base(struct hrtimer_cpu_base *cpu_base, struct hrtimer_clock_base *base,
-			     ktime_t basenow, unsigned long flags, unsigned int active_mask,
-			     bool is_aborted)
+			     ktime_t basenow, unsigned long flags, unsigned int active_mask)
 {
 	struct hrtimer *timer;
 
@@ -2286,7 +2285,7 @@ static void hrtimer_run_base(struct hrtimer_cpu_base *cpu_base, struct hrtimer_c
 		if (basenow < hrtimer_get_softexpires(timer))
 			break;
 
-		__run_hrtimer(cpu_base, base, timer, basenow, flags, is_aborted);
+		__run_hrtimer(cpu_base, base, timer, basenow, flags);
 		if (active_mask == HRTIMER_ACTIVE_SOFT)
 			hrtimer_sync_wait_running(cpu_base, flags);
 	}
@@ -2300,8 +2299,7 @@ static void __hrtimer_run_queues(struct hrtimer_cpu_base *cpu_base, ktime_t now,
 
 	active = cpu_base->active_bases & active_mask & HRTIMER_ACTIVE_SYSTEM;
 	for_each_active_base(base, cpu_base, active)
-		hrtimer_run_base(cpu_base, base, ktime_add(now, *base->offset), flags, active_mask,
-				 /* is_aborted= */ false);
+		hrtimer_run_base(cpu_base, base, ktime_add(now, *base->offset), flags, active_mask);
 
 	if (!IS_ENABLED(CONFIG_POSIX_AUX_CLOCKS))
 		return;
@@ -2312,15 +2310,13 @@ static void __hrtimer_run_queues(struct hrtimer_cpu_base *cpu_base, ktime_t now,
 	for_each_active_base(base, cpu_base, active) {
 		ktime_t basenow = ktime_mono_to_aux(base->aux_mono_conv, now);
 
-		hrtimer_run_base(cpu_base, base, basenow, flags, active_mask,
-				 /* is_aborted= */ false);
+		hrtimer_run_base(cpu_base, base, basenow, flags, active_mask);
 	}
 
 	active = cpu_base->active_bases & hrtimer_cpubase_disabled_bases(cpu_base) & active_mask;
 	for_each_active_base(base, cpu_base, active) {
 		/* Force all timers to expire */
-		hrtimer_run_base(cpu_base, base, KTIME_MAX, flags, active_mask,
-				 /* is_aborted= */ true);
+		hrtimer_run_base(cpu_base, base, KTIME_MAX, flags, active_mask);
 	}
 }
 
