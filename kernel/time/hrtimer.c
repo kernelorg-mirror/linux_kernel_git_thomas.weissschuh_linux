@@ -1456,6 +1456,14 @@ static void hrtimer_update_softirq_timer(struct hrtimer_cpu_base *cpu_base)
 		return;
 
 	/*
+	 * Flush out disabled timers right away.
+	 */
+	if (hrtimer_cpu_base_has_active_disabled(cpu_base)) {
+		__hrtimer_reprogram(cpu_base, 0);
+		return;
+	}
+
+	/*
 	 * cpu_base->next_timer is recomputed by __hrtimer_get_next_event()
 	 * cpu_base->expires_next is only set by hrtimer_reprogram()
 	 */
