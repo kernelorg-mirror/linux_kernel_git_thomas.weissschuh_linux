@@ -1443,7 +1443,7 @@ static inline ktime_t hrtimer_update_lowres(struct hrtimer *timer, ktime_t tim,
 	return tim;
 }
 
-static void hrtimer_update_softirq_timer(struct hrtimer_cpu_base *cpu_base, bool reprogram)
+static void hrtimer_update_softirq_timer(struct hrtimer_cpu_base *cpu_base)
 {
 	ktime_t expires = __hrtimer_get_next_event(cpu_base, HRTIMER_ACTIVE_SOFT);
 
@@ -1459,7 +1459,7 @@ static void hrtimer_update_softirq_timer(struct hrtimer_cpu_base *cpu_base, bool
 	 * cpu_base->next_timer is recomputed by __hrtimer_get_next_event()
 	 * cpu_base->expires_next is only set by hrtimer_reprogram()
 	 */
-	hrtimer_reprogram(cpu_base->softirq_next_timer, reprogram);
+	hrtimer_reprogram(cpu_base->softirq_next_timer, true);
 }
 
 #if defined(CONFIG_SMP) && defined(CONFIG_NO_HZ_COMMON)
@@ -2333,7 +2333,7 @@ static __latent_entropy void hrtimer_run_softirq(void)
 	__hrtimer_run_queues(cpu_base, now, flags, HRTIMER_ACTIVE_SOFT);
 
 	cpu_base->softirq_activated = false;
-	hrtimer_update_softirq_timer(cpu_base, true);
+	hrtimer_update_softirq_timer(cpu_base);
 
 	raw_spin_unlock_irqrestore(&cpu_base->lock, flags);
 	hrtimer_cpu_base_unlock_expiry(cpu_base);
